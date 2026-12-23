@@ -6,8 +6,8 @@
 #define ANCHOR_X 160
 #define ANCHOR_Y 48
 #define MAX_OBJECTS 28
-#define LAST_LEVEL 5
-typedef enum { TITLE, PLAY, PAUSE, SHOP, LOST, WON } Phase;
+#define HOOK_LIMIT 1.43f
+typedef enum { TITLE, PLAY, PAUSE, SHOP, LOST } Phase;
 typedef enum { SMALL_GOLD, LARGE_GOLD, ROCK, GEM, BAG, TNT, KIND_COUNT } Kind;
 typedef enum { AIM, EXTEND, RETRACT } HookState;
 typedef enum { BUY_STRENGTH, BUY_DYNAMITE, BUY_TIME } Purchase;
@@ -24,10 +24,11 @@ typedef struct {
     Phase phase;
     HookState hook;
     MineObject objects[MAX_OBJECTS];
-    int count, level, cash, earned, total, target, strength, dynamite, time_bonus;
+    int count, level, earned, target, strength, dynamite, time_bonus;
+    long long cash, total;
     int cargo, events, last_value;
     uint32_t rng;
-    float angle, swing_dir, rope, time_left, notice_time;
+    float angle, swing_dir, rope, time_left, notice_time, restock_time;
     float blast_x, blast_y, blast_time;
 } Mine;
 void mine_new(Mine *m, uint32_t seed);
@@ -40,5 +41,6 @@ int mine_price(const Mine *m, Purchase p);
 int mine_buy(Mine *m, Purchase p);
 void mine_next(Mine *m);
 void mine_tip(const Mine *m, float *x, float *y);
+void mine_hook_point(const Mine *m, float x, float y, float *out_x, float *out_y);
 int mine_take_events(Mine *m);
 #endif

@@ -158,6 +158,11 @@ static void machinery(void) {
     box(140,36,40,4,dark); box(141,36,38,2,edge);
     disc(160,45,9,dark); disc(160,45,7,metal); disc(160,45,5,edge); disc(160,45,2,dark);
 }
+static void hook_line(const Mine *m,float x,float y,float xx,float yy,Ink c) {
+    float a,b,d,e;
+    mine_hook_point(m,x,y,&a,&b); mine_hook_point(m,xx,yy,&d,&e);
+    line((int)roundf(a),(int)roundf(b),(int)roundf(d),(int)roundf(e),c);
+}
 static void scene(const Mine *m) {
     SDL_RenderCopy(r,backdrop,NULL,NULL);
     for(int i=0;i<m->count;i++) {
@@ -171,9 +176,11 @@ static void scene(const Mine *m) {
         object(o->kind,x,y+(int)o->radius+3,(int)o->radius);
     }
     line(160,45,x,y,INK(35,29,25)); line(161,45,x+1,y,INK(174,145,96));
-    line(x-4,y+2,x-7,y+7,INK(34,29,25)); line(x-7,y+7,x-3,y+10,INK(34,29,25));
-    line(x+4,y+2,x+7,y+7,INK(34,29,25)); line(x+7,y+7,x+3,y+10,INK(34,29,25));
-    line(x-4,y+2,x-6,y+7,INK(196,186,153)); line(x+4,y+2,x+6,y+7,INK(196,186,153));
+    for(int side=-1;side<=1;side+=2) {
+        hook_line(m,side*4,2,side*7,7,INK(34,29,25));
+        hook_line(m,side*7,7,side*3,10,INK(34,29,25));
+        hook_line(m,side*4,2,side*6,7,INK(196,186,153));
+    }
     box(x-2,y-2,5,5,INK(59,49,39)); box(x-1,y-2,3,2,INK(209,184,128));
     machinery();
     if(m->blast_time>0) {
@@ -186,7 +193,8 @@ static void scene(const Mine *m) {
             box(bx+(int)(cosf(a)*dist),by+(int)(sinf(a)*dist+8*t*t),2,2,INK(255,172,54));
         }
     }
-    if(m->notice_time>0) {
+    if(m->restock_time>0) text(110,29,1,"SUPPLY RESTORED",INK(255,224,105));
+    else if(m->notice_time>0) {
         char buf[24]; snprintf(buf,sizeof(buf),"+$%d",m->last_value);
         text(127,30-(int)((0.8f-m->notice_time)*12),1,buf,INK(255,224,105));
     }
@@ -194,13 +202,14 @@ static void scene(const Mine *m) {
 void visual_draw(const Mine *m,const char *title,const char *subtitle,
                  const char *const *items,int count,int selected) {
     scene(m);
-    box(0,0,320,18,INK(32,29,25)); box(0,17,320,1,INK(169,111,49));
+    box(0,0,320,23,INK(32,29,25)); box(0,22,320,1,INK(169,111,49));
     char b[32];
-    snprintf(b,sizeof(b),"LV %d",m->level); text(4,5,1,b,INK(255,199,83));
-    snprintf(b,sizeof(b),"GOAL %d",m->target); text(37,5,1,b,INK(234,212,160));
-    snprintf(b,sizeof(b),"EARN %d",m->earned); text(108,5,1,b,INK(255,222,107));
-    snprintf(b,sizeof(b),"TIME %d",(int)ceilf(m->time_left)); text(184,5,1,b,m->time_left<=10?INK(255,101,66):INK(234,212,160));
-    snprintf(b,sizeof(b),"TNT %d",m->dynamite); text(261,5,1,b,INK(255,154,80));
+    snprintf(b,sizeof(b),"LV %d",m->level); text(4,2,1,b,INK(255,199,83));
+    snprintf(b,sizeof(b),"GOAL %d",m->target); text(82,2,1,b,INK(234,212,160));
+    snprintf(b,sizeof(b),"EARN %d",m->earned); text(157,2,1,b,INK(255,222,107));
+    snprintf(b,sizeof(b),"TIME %d",(int)ceilf(m->time_left)); text(234,2,1,b,m->time_left<=10?INK(255,101,66):INK(234,212,160));
+    snprintf(b,sizeof(b),"SCORE %lld",m->total); text(4,13,1,b,INK(255,199,83));
+    snprintf(b,sizeof(b),"TNT %d",m->dynamite); text(261,13,1,b,INK(255,154,80));
     if(title) {
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,20,16,12,175); SDL_Rect all={0,0,320,240}; SDL_RenderFillRect(r,&all);

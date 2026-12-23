@@ -76,7 +76,12 @@ function draw(m,heading,sub,items,sel){
   const [fx,fy]=C.tip(m),x=Math.trunc(fx),y=Math.trunc(fy);
   if(m.cargo>=0){const o=m.objects[m.cargo];object(o.kind,x,y+o.radius+3,o.radius)}
   line(160,45,x,y,'#231d19');line(161,45,x+1,y,'#ae9160');
-  for(const s of [-1,1]){line(x+s*4,y+2,x+s*7,y+7,'#c4ba99');line(x+s*7,y+7,x+s*3,y+10,'#231d19')}
+  function hookPoint(a,b){return [fx+Math.cos(m.angle)*a+Math.sin(m.angle)*b,fy-Math.sin(m.angle)*a+Math.cos(m.angle)*b]}
+  function hookLine(a,b,c,d,color){line(...hookPoint(a,b),...hookPoint(c,d),color)}
+  for(const s of [-1,1]){
+    hookLine(s*4,2,s*7,7,'#231d19');hookLine(s*7,7,s*3,10,'#231d19');
+    hookLine(s*4,2,s*6,7,'#c4ba99');
+  }
   box(x-2,y-2,5,5,'#3b3127');box(x-1,y-2,3,2,'#d1b880');
   box(0,51,320,2,'#261e19');box(0,49,320,2,'#5e5b4d');
   for(let j=5;j<320;j+=14)box(j,52,7,2,'#854e22');
@@ -89,10 +94,12 @@ function draw(m,heading,sub,items,sel){
     for(let i=0;i<22;i++){let a=i*2.39996,d=(9+i%5*4)*t;
       box(m.blastX+Math.cos(a)*d,m.blastY+Math.sin(a)*d+8*t*t,2,2,'#ffac36')}
   }
-  if(m.notice>0)label(127,30-(.8-m.notice)*12,'+$'+m.lastValue);
-  box(0,0,320,18,'#201d19');box(0,17,320,1,'#a96f31');
-  label(4,5,'LV '+m.level);label(37,5,'GOAL '+m.target);label(108,5,'EARN '+m.earned);
-  label(184,5,'TIME '+Math.ceil(m.time),m.time<=10?'#ff6542':'#ead4a0');label(261,5,'TNT '+m.dynamite,'#ff9a50');
+  if(m.restock>0)label(110,29,'SUPPLY RESTORED');
+  else if(m.notice>0)label(127,30-(.8-m.notice)*12,'+$'+m.lastValue);
+  box(0,0,320,23,'#201d19');box(0,22,320,1,'#a96f31');
+  label(4,2,'LV '+m.level);label(82,2,'GOAL '+m.target);label(157,2,'EARN '+m.earned);
+  label(234,2,'TIME '+Math.ceil(m.time),m.time<=10?'#ff6542':'#ead4a0');
+  label(4,13,'SCORE '+m.total);label(261,13,'TNT '+m.dynamite,'#ff9a50');
   if(heading){
     box(0,0,320,240,'rgba(20,16,12,.69)');
     const height=67+items.length*18;
@@ -151,7 +158,7 @@ function menu(){
     [m.phase==='title'?'START':'RESUME','SOUND '+(sound?'ON':'OFF'),'MUSIC '+(music?'ON':'OFF'),m.phase==='title'?'FULLSCREEN':'TITLE']];
   if(m.phase==='shop')return ['SUPPLY SHOP','CASH $'+m.cash+'  NEXT LV '+(m.level+1),
     ['NEXT LEVEL',m.strength>=3?'POWER MAX':'POWER $'+C.price(m,0),m.dynamite>=9?'DYNAMITE MAX':'DYNAMITE $65',m.timeBonus>=15?'TIME MAX':'TIME +5 $90','TITLE']];
-  return [m.phase==='won'?'MINE CLEARED':'GAME OVER','TOTAL $'+m.total+'  BEST $'+best,['RETRY','TITLE']];
+  return ['GAME OVER','SCORE '+m.total+'  BEST '+best,['RETRY','TITLE']];
 }
 title();let last=performance.now(),phase=m.phase;
 function frame(now){

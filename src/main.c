@@ -9,7 +9,8 @@
 #include <time.h>
 
 static Mine mine;
-static int running=1,selected,sound=1,music=1,best;
+static int running=1,selected,sound=1,music=1;
+static long long best;
 static char bestpath[1024],settingspath[1024];
 static SDL_Joystick *joy;
 static int axis_latch;
@@ -20,7 +21,7 @@ static void paths(void) {
 }
 static void load(void) {
     FILE *f=fopen(bestpath,"r");
-    if(f) { if(fscanf(f,"%d",&best)!=1 || best<0 || best>1000000) best=0; fclose(f); }
+    if(f) { if(fscanf(f,"%lld",&best)!=1 || best<0) best=0; fclose(f); }
     f=fopen(settingspath,"r");
     if(f) { int s=1,m=1; if(fscanf(f,"%d %d",&s,&m)==2) { sound=!!s; music=!!m; } fclose(f); }
 }
@@ -31,7 +32,7 @@ static void save_settings(void) {
 static void save_best(void) {
     if(mine.total<=best) return;
     best=mine.total; FILE *f=fopen(bestpath,"w");
-    if(f) { fprintf(f,"%d\n",best); fclose(f); }
+    if(f) { fprintf(f,"%lld\n",best); fclose(f); }
 }
 static void title(void) {
     mine_new(&mine,(uint32_t)time(NULL)); mine_start(&mine);
@@ -76,17 +77,18 @@ static void move_menu(int d) {
 static void menu_draw(void) {
     if(mine.phase==PLAY) { visual_draw(&mine,NULL,NULL,NULL,0,0); return; }
     const char *items[5],*heading,*sub;
-    char subtitle[40],prices[3][40];
+    char subtitle[80],prices[3][40];
     int count=menu_count();
     if(mine.phase==TITLE || mine.phase==PAUSE) {
         heading=mine.phase==TITLE?"GOLD MINER":"PAUSED";
-        snprintf(subtitle,sizeof(subtitle),mine.phase==TITLE?"BEST $%d  A TO START":"ROUND %d",mine.phase==TITLE?best:mine.level);
+        if(mine.phase==TITLE) snprintf(subtitle,sizeof(subtitle),"BEST $%lld  A TO START",best);
+        else snprintf(subtitle,sizeof(subtitle),"ROUND %d",mine.level);
         sub=subtitle;
         items[0]=mine.phase==TITLE?"START":"RESUME";
         items[1]=sound?"SOUND ON":"SOUND OFF"; items[2]=music?"MUSIC ON":"MUSIC OFF";
         items[3]=mine.phase==TITLE?"EXIT":"TITLE";
     } else if(mine.phase==SHOP) {
-        heading="SUPPLY SHOP"; snprintf(subtitle,sizeof(subtitle),"CASH $%d  NEXT LV %d",mine.cash,mine.level+1); sub=subtitle;
+        heading="SUPPLY SHOP"; snprintf(subtitle,sizeof(subtitle),"CASH $%lld  NEXT ROUND",mine.cash); sub=subtitle;
         items[0]="NEXT LEVEL";
         snprintf(prices[0],40,mine.strength>=3?"POWER MAX":"POWER $%d",mine_price(&mine,BUY_STRENGTH));
         snprintf(prices[1],40,mine.dynamite>=9?"DYNAMITE MAX":"DYNAMITE $%d",mine_price(&mine,BUY_DYNAMITE));
@@ -94,8 +96,8 @@ static void menu_draw(void) {
         for(int i=0;i<3;i++) items[i+1]=prices[i];
         items[4]="TITLE";
     } else {
-        heading=mine.phase==WON?"MINE CLEARED":"GAME OVER";
-        snprintf(subtitle,sizeof(subtitle),"TOTAL $%d  BEST $%d",mine.total,best); sub=subtitle;
+        heading="GAME OVER";
+        snprintf(subtitle,sizeof(subtitle),"SCORE %lld  BEST %lld",mine.total,best); sub=subtitle;
         items[0]="RETRY"; items[1]="TITLE";
     }
     visual_draw(&mine,heading,sub,items,count,selected);

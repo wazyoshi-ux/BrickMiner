@@ -7,7 +7,8 @@ for(let seed=1;seed<100;seed++){
     assert((a.x-b.x)**2+(a.y-b.y)**2>(a.radius+b.radius)**2)));
 }
 function hit(m,k,value){
-  m.objects=[{x:160,y:100,kind:k,radius:8,mass:1,value,active:true}];
+  m.objects=[{x:160,y:100,kind:k,radius:8,mass:1,value,active:true},
+    ...Array.from({length:3},()=>({x:0,y:0,kind:3,radius:0,mass:0,value:400,active:true}))];
   m.angle=0;m.rope=48;m.hook='extend';C.update(m,.01);
 }
 let m=fresh(),t=m.time;C.pause(m);C.update(m,.5);assert.equal(m.time,t);C.pause(m);
@@ -20,6 +21,18 @@ m=fresh();hit(m,5,0);assert(m.blast>0);assert(!m.objects[0].active);
 m=fresh();m.target=80;hit(m,0,80);
 for(let i=0;i<100&&m.phase==='play';i++)C.update(m,.05);
 assert.equal(m.phase,'shop');m.cash=1000;assert(C.buy(m,0));assert(C.buy(m,2));
-C.next(m);assert.equal(m.level,2);assert.equal(m.time,56);
+C.next(m);assert.equal(m.level,2);assert.equal(m.time,67);
 m.time=.001;C.update(m,.02);assert.equal(m.phase,'lost');
+ m=fresh();let previous=m.objects.length;
+for(let level=2;level<=1000;level++){
+  m.phase='shop';C.next(m);
+  assert.equal(m.level,level);assert(m.objects.length<=previous&&m.objects.length>=9);
+  previous=m.objects.length;
+  assert(m.objects.slice(0,4).reduce((s,o)=>s+o.value,0)>=m.target);
+  for(const o of m.objects.slice(0,4))assert(Math.abs(Math.atan2(o.x-160,o.y-48))<1.43);
+}
+assert.equal(previous,9);
+m=fresh();hit(m,2,25);for(let i=1;i<4;i++)m.objects[i].active=false;
+C.dynamite(m);assert(m.objects[0].active&&m.objects[0].kind===3&&m.objects[0].value>=m.target);
+assert(m.restock>0);
 console.log('Browser rules passed.');
