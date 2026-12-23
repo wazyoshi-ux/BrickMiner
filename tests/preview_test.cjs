@@ -1,0 +1,25 @@
+const assert=require('assert'),C=require('../preview-core.js');
+const fresh=()=>{const m=C.create(42);C.start(m);C.events(m);return m};
+for(let seed=1;seed<100;seed++){
+  const m=C.create(seed);C.start(m);
+  assert.equal(m.objects.length,19);assert.equal(m.target,400);
+  m.objects.forEach((a,i)=>m.objects.slice(0,i).forEach(b=>
+    assert((a.x-b.x)**2+(a.y-b.y)**2>(a.radius+b.radius)**2)));
+}
+function hit(m,k,value){
+  m.objects=[{x:160,y:100,kind:k,radius:8,mass:1,value,active:true}];
+  m.angle=0;m.rope=48;m.hook='extend';C.update(m,.01);
+}
+let m=fresh(),t=m.time;C.pause(m);C.update(m,.5);assert.equal(m.time,t);C.pause(m);
+C.fire(m);assert.equal(m.hook,'extend');
+m=fresh();hit(m,0,80);assert.equal(m.cargo,0);
+for(let i=0;i<100&&m.cargo>=0;i++)C.update(m,.05);
+assert.equal(m.cash,80);assert.equal(m.total,80);
+m=fresh();hit(m,2,25);C.dynamite(m);assert.equal(m.dynamite,1);assert.equal(m.cash,0);
+m=fresh();hit(m,5,0);assert(m.blast>0);assert(!m.objects[0].active);
+m=fresh();m.target=80;hit(m,0,80);
+for(let i=0;i<100&&m.phase==='play';i++)C.update(m,.05);
+assert.equal(m.phase,'shop');m.cash=1000;assert(C.buy(m,0));assert(C.buy(m,2));
+C.next(m);assert.equal(m.level,2);assert.equal(m.time,56);
+m.time=.001;C.update(m,.02);assert.equal(m.phase,'lost');
+console.log('Browser rules passed.');
