@@ -1,0 +1,35 @@
+name: Build Gold Miner NextUI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test rules and audio
+        run: make test test-assets
+      - name: Desktop SDL smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev pkg-config
+          make desktop
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/gold-miner --smoke-test
+      - name: Cross compile for Brick
+        run: |
+          docker pull ghcr.io/loveretro/tg5040-toolchain:latest
+          docker run --rm -v "$GITHUB_WORKSPACE:/root/workspace/game" -w /root/workspace/game ghcr.io/loveretro/tg5040-toolchain:latest make handheld
+      - name: Package
+        run: |
+          test -f "build/Gold Miner.pak/gold-miner"
+          test -f "build/Gold Miner.pak/assets/sounds/music.wav"
+          cd build
+          zip -r GoldMiner-NextUI.zip "Gold Miner.pak"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoldMiner-NextUI
+          path: build/GoldMiner-NextUI.zip
+          if-no-files-found: error
