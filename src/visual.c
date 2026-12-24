@@ -5,27 +5,62 @@
 #include <string.h>
 typedef struct { Uint8 r,g,b; } Ink;
 #define INK(a,b,c) ((Ink){a,b,c})
+#define SPR 48
+#define SPR_HALF 24
 static SDL_Renderer *r;
 static SDL_Texture *backdrop;
+static Uint32 sprite[SPR*SPR]; /* 0 = transparent, else 0x00RRGGBB */
+static int off_active,off_ox,off_oy;
 static void ink(Ink c) { SDL_SetRenderDrawColor(r,c.r,c.g,c.b,255); }
-static void box(int x,int y,int w,int h,Ink c) {
+static void raw_box(int x,int y,int w,int h,Ink c) {
     if(w<=0 || h<=0) return;
+    if(off_active) {
+        Uint32 col=((Uint32)c.r<<16)|((Uint32)c.g<<8)|(Uint32)c.b;
+        int x0=x+off_ox, y0=y+off_oy;
+        for(int j=0;j<h;j++) for(int i=0;i<w;i++) {
+            int sx=x0+i, sy=y0+j;
+            if(sx>=0 && sx<SPR && sy>=0 && sy<SPR) sprite[sy*SPR+sx]=col;
+        }
+        return;
+    }
     SDL_Rect q={x,y,w,h}; ink(c); SDL_RenderFillRect(r,&q);
 }
+static void box(int x,int y,int w,int h,Ink c) { raw_box(x,y,w,h,c); }
 static void line(int x,int y,int xx,int yy,Ink c) {
-    ink(c); SDL_RenderDrawLine(r,x,y,xx,yy);
+    if(!off_active) { ink(c); SDL_RenderDrawLine(r,x,y,xx,yy); return; }
+    int dx=xx>x?xx-x:x-xx, dy=yy>y?yy-y:y-yy;
+    int sx=x<xx?1:-1, sy=y<yy?1:-1, err=dx-dy;
+    for(;;) {
+        box(x,y,1,1,c);
+        if(x==xx && y==yy) break;
+        int e2=2*err;
+        if(e2>-dy) { err-=dy; x+=sx; }
+        if(e2<dx) { err+=dx; y+=sy; }
+    }
+}
+static void off_begin(int cx,int cy) {
+    memset(sprite,0,sizeof(sprite));
+    off_ox=SPR_HALF-cx; off_oy=SPR_HALF-cy; off_active=1;
+}
+static void off_draw(int cx,int cy,float angle) {
+    off_active=0;
+    float s=sinf(angle), co=cosf(angle);
+    for(int dy=-SPR_HALF;dy<SPR_HALF;dy++) for(int dx=-SPR_HALF;dx<SPR_HALF;dx++) {
+        int sx=(int)floorf(dx*co+dy*s+0.5f), sy=(int)floorf(-dx*s+dy*co+0.5f);
+        if(sx<-SPR_HALF || sx>=SPR_HALF || sy<-SPR_HALF || sy>=SPR_HALF) continue;
+        Uint32 col=sprite[(sy+SPR_HALF)*SPR+(sx+SPR_HALF)];
+        if(col) raw_box(cx+dx,cy+dy,1,1,INK((int)((col>>16)&255),(int)((col>>8)&255),(int)(col&255)));
+    }
 }
 static void disc(int x,int y,int rad,Ink c) {
-    ink(c);
     for(int j=-rad;j<=rad;j++) {
         int w=(int)sqrtf((float)(rad*rad-j*j));
-        SDL_RenderDrawLine(r,x-w,y+j,x+w,y+j);
+        box(x-w,y+j,2*w+1,1,c);
     }
 }
 static void poly(const int *p,int n,Ink c) {
     int lo=p[1],hi=p[1];
     for(int i=1;i<n;i++) { if(p[2*i+1]<lo) lo=p[2*i+1]; if(p[2*i+1]>hi) hi=p[2*i+1]; }
-    ink(c);
     for(int y=lo;y<=hi;y++) {
         int hits[20],count=0;
         for(int i=0,j=n-1;i<n;j=i++) {
@@ -36,7 +71,7 @@ static void poly(const int *p,int n,Ink c) {
         for(int i=1;i<count;i++) {
             int v=hits[i],j=i; while(j>0 && hits[j-1]>v) { hits[j]=hits[j-1]; j--; } hits[j]=v;
         }
-        for(int i=0;i+1<count;i+=2) SDL_RenderDrawLine(r,hits[i],y,hits[i+1],y);
+        for(int i=0;i+1<count;i+=2) box(hits[i],y,hits[i+1]-hits[i]+1,1,c);
     }
 }
 static void shape(int x,int y,int rad,const int *p,int n,Ink c) {
@@ -66,40 +101,85 @@ static unsigned hash2(int x,int y) {
     unsigned v=(unsigned)x*374761393u+(unsigned)y*668265263u;
     v=(v^(v>>13))*1274126177u; return v^(v>>16);
 }
-static Ink background(int x,int y) {
+#define SKY_STARS 36
+static void sky_state(int level,float *sun_y,float *moon_y,float *dim,int *stars) {
+    /* 40-level seamless cycle: sunset -> moonrise -> moonset -> sunrise. */
+    int c=(level-1)%40+1;
+    *sun_y=32.0f; *moon_y=70.0f; *dim=1.0f; *stars=0;
+    if(c<=10) {
+        float t=c/10.0f;
+        *sun_y=32.0f+45.0f*t; *dim=1.0f-0.70f*t;
+    } else if(c<=20) {
+        float t=(c-10)/10.0f;
+        *sun_y=77.0f; *moon_y=60.0f-32.0f*t; *dim=0.30f;
+        *stars=(int)(SKY_STARS*t+0.5f);
+    } else if(c<=30) {
+        float t=(c-20)/10.0f;
+        *sun_y=77.0f; *moon_y=28.0f+32.0f*t; *dim=0.30f;
+        *stars=(int)(SKY_STARS*(1.0f-t)+0.5f);
+    } else {
+        float t=(c-30)/10.0f;
+        *sun_y=77.0f-45.0f*t; *dim=0.30f+0.70f*t;
+    }
+}
+static void star_pos(int i,int *x,int *y) {
+    *x=6+(int)(hash2(i,101)%308);
+    *y=3+(int)(hash2(i,211)%30);
+}
+static Ink dim_ink(Ink c,float dim) {
+    float blue=1.0f+0.30f*(1.0f-dim);
+    int r=(int)(c.r*dim),g=(int)(c.g*dim),b=(int)(c.b*dim*blue);
+    if(r>255) r=255; if(g>255) g=255; if(b>255) b=255;
+    return INK(r,g,b);
+}
+static Ink background(int x,int y,float dim,float sun_y,float moon_y,int stars) {
     unsigned h=hash2(x,y); int noise=(int)(h%7)-3;
     if(y<55) {
-        int dx=x-275,dy=y-32;
-        if(dx*dx+dy*dy<100) return INK(250,190+(h%3)*4,95);
+        for(int i=0;i<stars;i++) {
+            int sx,sy; star_pos(i,&sx,&sy);
+            if(x==sx && y==sy) return (i%3)?INK(230,235,255):INK(255,240,185);
+        }
+        int my=(int)moon_y;
+        int dx=x-279,dy=y-(my-2);
+        if(moon_y<55 && dx*dx+dy*dy>64 && (x-275)*(x-275)+(y-my)*(y-my)<81)
+            return INK(236,232,208);
+        dx=x-275; dy=y-(int)sun_y;
+        if(sun_y<55 && dx*dx+dy*dy<100) return INK(250,190+(h%3)*4,95);
         int ridge=39+(int)(4*sinf(x*.043f)+3*sinf(x*.082f));
         int near=48+(int)(3*sinf(x*.063f+2));
-        if(y>=near) return INK(79+noise,66+noise,52+noise);
-        if(y>=ridge) return INK(113+noise,83+noise,60+noise);
-        int d=y-18; return INK(53+d*2+noise,63+d+noise,70+d/2+noise);
+        if(y>=near) return dim_ink(INK(79+noise,66+noise,52+noise),dim);
+        if(y>=ridge) return dim_ink(INK(113+noise,83+noise,60+noise),dim);
+        int d=y-18; return dim_ink(INK(53+d*2+noise,63+d+noise,70+d/2+noise),dim);
     }
     int surface=55+(int)(2*sinf(x*.055f));
-    if(y<surface+3) return INK(111+noise,77+noise,43+noise);
-    if(y<surface+6) return INK(72+noise,48+noise,34+noise);
+    if(y<surface+3) return dim_ink(INK(111+noise,77+noise,43+noise),dim);
+    if(y<surface+6) return dim_ink(INK(72+noise,48+noise,34+noise),dim);
     int depth=y-55;
     int wave=(int)(4*sinf(x*.038f+y*.025f)+2*sinf(x*.08f));
     int stratum=(y+wave)/24, band=(y+wave)%24;
     int tint=(stratum&1)?5:-4;
     if(band==0 || band==1) tint-=13;
     if((h%103)<3) tint+=15;
-    if((h%151)==0) return INK(151,98,50);
-    return INK(82-depth/9+tint+noise,53-depth/13+tint/2+noise,37-depth/20+noise);
+    if((h%151)==0) return dim_ink(INK(151,98,50),dim);
+    return dim_ink(INK(82-depth/9+tint+noise,53-depth/13+tint/2+noise,37-depth/20+noise),dim);
 }
-int visual_init(SDL_Renderer *renderer) {
-    r=renderer;
+static int backdrop_level=-1;
+static void build_backdrop(int level) {
+    float sun_y,moon_y,dim; int stars;
+    sky_state(level,&sun_y,&moon_y,&dim,&stars);
     SDL_Surface *s=SDL_CreateRGBSurfaceWithFormat(0,MINE_W,MINE_H,32,SDL_PIXELFORMAT_RGBA32);
-    if(!s) return 0;
+    if(!s) return;
     for(int y=0;y<MINE_H;y++) for(int x=0;x<MINE_W;x++) {
-        Ink c=background(x,y);
+        Ink c=background(x,y,dim,sun_y,moon_y,stars);
         Uint8 *p=(Uint8 *)s->pixels+y*s->pitch+x*4;
         p[0]=c.r;p[1]=c.g;p[2]=c.b;p[3]=255;
     }
-    backdrop=SDL_CreateTextureFromSurface(r,s); SDL_FreeSurface(s);
-    return backdrop!=NULL;
+    SDL_Texture *t=SDL_CreateTextureFromSurface(r,s); SDL_FreeSurface(s);
+    if(t) { if(backdrop) SDL_DestroyTexture(backdrop); backdrop=t; backdrop_level=level; }
+}
+int visual_init(SDL_Renderer *renderer) {
+    r=renderer; backdrop=NULL; backdrop_level=-1;
+    build_backdrop(1); return backdrop!=NULL;
 }
 void visual_close(void) { if(backdrop) SDL_DestroyTexture(backdrop); backdrop=NULL; }
 static const int nugget[]={-10,1,-8,-5,-3,-9,3,-8,8,-4,10,2,6,7,-1,9,-8,6};
@@ -143,12 +223,17 @@ static void object(Kind k,int x,int y,int rad) {
         }
         box(x-rad/2,y-rad/2,2,2,INK(211,255,236));
     } else if(k==BONE) {
-        Ink shadow=INK(48,35,29),bone=INK(197,179,140),light=INK(234,218,176);
-        line(x-rad+2,y+rad,x+rad-2,y-rad+2,shadow);
-        for(int d=-2;d<=2;d++) line(x-rad+2,y+rad-2+d,x+rad-2,y-rad+2+d,bone);
-        disc(x-rad+2,y+rad-2,3,bone); disc(x-rad+4,y+rad,3,bone);
-        disc(x+rad-2,y-rad+2,3,bone); disc(x+rad-4,y-rad,3,bone);
-        line(x-rad+4,y+rad-3,x+rad-4,y-rad+2,light);
+        /* Classic dog-bone silhouette: slender shaft with two knobs at each end. */
+        Ink shadow=INK(48,35,29),bone=INK(214,199,163),light=INK(245,235,205);
+        int half=rad,off=rad/2,rr=rad/3;
+        box(x-half+1,y+1,2*half+1,3,shadow);
+        disc(x-half+1,y-off+2,rr,shadow); disc(x-half+1,y+off+2,rr,shadow);
+        disc(x+half+1,y-off+2,rr,shadow); disc(x+half+1,y+off+2,rr,shadow);
+        box(x-half,y-1,2*half+1,3,bone);
+        disc(x-half,y-off,rr,bone); disc(x-half,y+off,rr,bone);
+        disc(x+half,y-off,rr,bone); disc(x+half,y+off,rr,bone);
+        line(x-half+2,y-1,x+half-2,y-1,light);
+        box(x-half-1,y-off-2,1,1,light); box(x+half-1,y-off-2,1,1,light);
     } else if(k==SKULL) {
         Ink dark=INK(55,42,34),bone=INK(198,181,143),light=INK(234,219,179);
         disc(x+1,y-1,rad,dark); box(x-5,y+2,11,8,dark);
@@ -165,6 +250,16 @@ static void object(Kind k,int x,int y,int rad) {
         shape(x,y,rad,light,6,INK(211,150,75));
         box(x-4,y-rad,8,3,INK(198,137,70)); box(x-4,y-5,8,2,INK(93,54,29));
         text(x-2,y-1,1,"$",INK(91,54,28));
+    } else if(k==QUESTION_BAG) {
+        const int bag[]={-5,-6,5,-6,8,-1,9,6,5,9,-6,9,-9,5,-8,-1};
+        shape(x+1,y+2,rad,bag,8,INK(42,29,25));
+        shape(x,y,rad,bag,8,INK(92,71,120));
+        const int light[]={-5,-4,2,-5,5,1,4,6,-5,7,-7,3};
+        shape(x,y,rad,light,6,INK(135,108,166));
+        box(x-4,y-rad,8,3,INK(120,95,148)); box(x-4,y-5,8,2,INK(55,40,72));
+        box(x-2,y-3,5,1,INK(255,226,120)); box(x+2,y-2,1,2,INK(255,226,120));
+        box(x,y,2,1,INK(255,226,120)); box(x,y+1,1,1,INK(255,226,120));
+        box(x,y+3,1,1,INK(255,226,120));
     } else {
         box(x-rad/2-1,y-rad+1,rad+3,2*rad,INK(49,31,26));
         box(x-rad/2,y-rad+2,rad+1,2*rad-2,INK(179,55,38));
@@ -193,17 +288,26 @@ static void hook_line(const Mine *m,float x,float y,float xx,float yy,Ink c) {
     line((int)roundf(a),(int)roundf(b),(int)roundf(d),(int)roundf(e),c);
 }
 static void scene(const Mine *m) {
+    if(m->level!=backdrop_level) build_backdrop(m->level);
     SDL_RenderCopy(r,backdrop,NULL,NULL);
     for(int i=0;i<m->count;i++) {
         const MineObject *o=&m->objects[i];
-        if(o->active && i!=m->cargo) object(o->kind,(int)o->x,(int)o->y,(int)o->radius);
+        if(o->active && i!=m->cargo) {
+            int ix=(int)o->x,iy=(int)o->y;
+            off_begin(ix,iy);
+            object(o->kind,ix,iy,(int)o->radius);
+            off_draw(ix,iy,o->angle);
+        }
     }
     float fx,fy; mine_tip(m,&fx,&fy);
     int x=(int)fx,y=(int)fy;
     if(m->cargo>=0) {
         const MineObject *o=&m->objects[m->cargo];
         float cx,cy; mine_hook_point(m,0,o->radius+3,&cx,&cy);
-        object(o->kind,(int)roundf(cx),(int)roundf(cy),(int)o->radius);
+        int ix=(int)roundf(cx),iy=(int)roundf(cy);
+        off_begin(ix,iy);
+        object(o->kind,ix,iy,(int)o->radius);
+        off_draw(ix,iy,o->angle);
     }
     line(160,45,x,y,INK(35,29,25)); line(161,45,x+1,y,INK(174,145,96));
     for(int side=-1;side<=1;side+=2) {

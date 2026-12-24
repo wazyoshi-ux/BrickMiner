@@ -90,11 +90,9 @@ static void menu_draw(void) {
     } else if(mine.phase==SHOP) {
         heading="SUPPLY SHOP"; snprintf(subtitle,sizeof(subtitle),"CASH $%lld  NEXT ROUND",mine.cash); sub=subtitle;
         items[0]="NEXT LEVEL";
-        if(mine.strength>=POWER_MAX) snprintf(prices[0],40,"POWER MAX");
-        else snprintf(prices[0],40,"POWER %d/%d $%d",mine.strength,POWER_MAX,mine_price(&mine,BUY_STRENGTH));
-        snprintf(prices[1],40,mine.dynamite>=9?"TNT MAX":"TNT $%d",mine_price(&mine,BUY_TNT));
-        if(mine.time_bonus>=TIME_BONUS_MAX) snprintf(prices[2],40,"TIME MAX");
-        else snprintf(prices[2],40,"TIME +%d %d/%d $%d",TIME_STEP,mine.time_bonus/TIME_STEP,TIME_PURCHASE_MAX,mine_price(&mine,BUY_TIME));
+        snprintf(prices[0],40,"POWER %d/%d $%d",mine.strength,POWER_MAX,mine_price(&mine,BUY_STRENGTH));
+        snprintf(prices[1],40,"TNT %d/%d $%d",mine.dynamite,TNT_MAX,mine_price(&mine,BUY_TNT));
+        snprintf(prices[2],40,"TIME +%d %d/%d $%d",TIME_STEP,mine.time_bonus/TIME_STEP,TIME_PURCHASE_MAX,mine_price(&mine,BUY_TIME));
         for(int i=0;i<3;i++) items[i+1]=prices[i];
         items[4]="TITLE";
     } else {

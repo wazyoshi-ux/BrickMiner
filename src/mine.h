@@ -7,16 +7,18 @@
 #define ANCHOR_Y 48
 #define MAX_OBJECTS 28
 #define HOOK_LIMIT 1.43f
-#define TNT_PRICE 1000
-#define POWER_PRICE 2000
+#define TNT_PRICE 10000
+#define POWER_PRICE 20000
 #define POWER_MAX 10
-#define TIME_PRICE 1500
+#define TIME_PRICE 15000
 #define TIME_STEP 5
 #define TIME_PURCHASE_MAX 10
 #define TIME_BONUS_MAX (TIME_STEP * TIME_PURCHASE_MAX)
+#define TNT_MAX 9
 typedef enum { TITLE, PLAY, PAUSE, SHOP, LOST } Phase;
 typedef enum { SMALL_GOLD, LARGE_GOLD, ROCK, GEM, BAG, TNT,
-               RED_GEM, GREEN_GEM, PURPLE_GEM, BONE, SKULL, KIND_COUNT } Kind;
+               RED_GEM, GREEN_GEM, PURPLE_GEM, BONE, SKULL, QUESTION_BAG,
+               KIND_COUNT } Kind;
 typedef enum { AIM, EXTEND, RETRACT } HookState;
 typedef enum { BUY_STRENGTH, BUY_TNT, BUY_TIME } Purchase;
 enum {
@@ -24,8 +26,8 @@ enum {
     EV_LOST=32, EV_BUY=64, EV_DENIED=128, EV_DROP=256
 };
 typedef struct {
-    float x,y,radius,mass;
-    int value, active;
+    float x,y,radius,mass,angle;
+    int value, active, payload;
     Kind kind;
 } MineObject;
 typedef struct {

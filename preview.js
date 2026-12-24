@@ -2,30 +2,70 @@
 const C=GoldCore, canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
 const bg=document.createElement('canvas'); bg.width=320; bg.height=240;
 const b=bg.getContext('2d'), img=b.createImageData(320,240);
-for(let y=0;y<240;y++)for(let x=0;x<320;x++){
+let bgLevel=-1;
+function hash2(x,y){
   let h=(Math.imul(x,374761393)+Math.imul(y,668265263))>>>0;
-  h=Math.imul(h^(h>>>13),1274126177)>>>0;h=(h^(h>>>16))>>>0;
-  const n=h%7-3;let col;
-  if(y<55){
-    if((x-275)**2+(y-32)**2<100)col=[250,190+h%3*4,95];
-    else if(y>=48+Math.trunc(3*Math.sin(x*.063+2)))col=[79+n,66+n,52+n];
-    else if(y>=39+Math.trunc(4*Math.sin(x*.043)+3*Math.sin(x*.082)))col=[113+n,83+n,60+n];
-    else {let d=y-18;col=[53+d*2+n,63+d+n,70+Math.trunc(d/2)+n]}
-  }else{
-    const surface=55+Math.trunc(2*Math.sin(x*.055));
-    if(y<surface+3)col=[111+n,77+n,43+n];
-    else if(y<surface+6)col=[72+n,48+n,34+n];
-    else{
-      const depth=y-55,w=Math.trunc(4*Math.sin(x*.038+y*.025)+2*Math.sin(x*.08));
-      const band=(y+w)%24;let tint=(Math.trunc((y+w)/24)&1)?5:-4;
-      if(band===0||band===1)tint-=13;if(h%103<3)tint+=15;
-      col=h%151===0?[151,98,50]:[82-Math.trunc(depth/9)+tint+n,53-Math.trunc(depth/13)+Math.trunc(tint/2)+n,37-Math.trunc(depth/20)+n];
-    }
-  }
-  const i=(y*320+x)*4;img.data.set([...col,255],i);
+  h=Math.imul(h^(h>>>13),1274126177)>>>0;return (h^(h>>>16))>>>0;
 }
-b.putImageData(img,0,0);
-function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.trunc(x),Math.trunc(y),Math.trunc(w),Math.trunc(h))}
+function buildBg(level){
+  const {sunY,moonY,dim,stars}=C.skyState(level);
+  const pts=Array.from({length:stars},(_,i)=>[6+hash2(i,101)%308,3+hash2(i,211)%30]);
+  const blue=1+.30*(1-dim);
+  const dimCol=c=>[Math.min(255,Math.trunc(c[0]*dim)),Math.min(255,Math.trunc(c[1]*dim)),Math.min(255,Math.trunc(c[2]*dim*blue))];
+  for(let y=0;y<240;y++)for(let x=0;x<320;x++){
+    const h=hash2(x,y),n=h%7-3;let col=null;
+    if(y<55){
+      for(let i=0;i<pts.length;i++)if(x===pts[i][0]&&y===pts[i][1]){col=i%3?[230,235,255]:[255,240,185];break}
+      if(!col){
+        const my=Math.trunc(moonY);
+        if(moonY<55&&(x-279)**2+(y-my+2)**2>64&&(x-275)**2+(y-my)**2<81)col=[236,232,208];
+        else if(sunY<55&&(x-275)**2+(y-Math.trunc(sunY))**2<100)col=[250,190+h%3*4,95];
+        else if(y>=48+Math.trunc(3*Math.sin(x*.063+2)))col=dimCol([79+n,66+n,52+n]);
+        else if(y>=39+Math.trunc(4*Math.sin(x*.043)+3*Math.sin(x*.082)))col=dimCol([113+n,83+n,60+n]);
+        else {let d=y-18;col=dimCol([53+d*2+n,63+d+n,70+Math.trunc(d/2)+n])}
+      }
+    }else{
+      const surface=55+Math.trunc(2*Math.sin(x*.055));
+      if(y<surface+3)col=dimCol([111+n,77+n,43+n]);
+      else if(y<surface+6)col=dimCol([72+n,48+n,34+n]);
+      else{
+        const depth=y-55,w=Math.trunc(4*Math.sin(x*.038+y*.025)+2*Math.sin(x*.08));
+        const band=(y+w)%24;let tint=(Math.trunc((y+w)/24)&1)?5:-4;
+        if(band===0||band===1)tint-=13;if(h%103<3)tint+=15;
+        col=h%151===0?dimCol([151,98,50]):dimCol([82-Math.trunc(depth/9)+tint+n,53-Math.trunc(depth/13)+Math.trunc(tint/2)+n,37-Math.trunc(depth/20)+n]);
+      }
+    }
+    const i=(y*320+x)*4;img.data.set([...col,255],i);
+  }
+  b.putImageData(img,0,0);bgLevel=level;
+}
+const SPR=48,SH=24;
+const spr=new Array(SPR*SPR).fill(null);
+let offOx=0,offOy=0,offOn=false;
+function box(x,y,w,h,c){
+  x=Math.trunc(x);y=Math.trunc(y);w=Math.trunc(w);h=Math.trunc(h);
+  if(offOn){
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const sx=x+i+offOx,sy=y+j+offOy;
+      if(sx>=0&&sx<SPR&&sy>=0&&sy<SPR)spr[sy*SPR+sx]=c;
+    }
+    return;
+  }
+  ctx.fillStyle=c;ctx.fillRect(x,y,w,h);
+}
+function objectRot(k,x,y,r,angle){
+  x=Math.trunc(x);y=Math.trunc(y);
+  spr.fill(null);offOx=SH-x;offOy=SH-y;offOn=true;
+  object(k,x,y,r);
+  offOn=false;
+  const co=Math.cos(angle),si=Math.sin(angle);let last=null;
+  for(let dy=-SH;dy<SH;dy++)for(let dx=-SH;dx<SH;dx++){
+    const sx=Math.round(dx*co+dy*si),sy=Math.round(-dx*si+dy*co);
+    if(sx<-SH||sx>=SH||sy<-SH||sy>=SH)continue;
+    const col=spr[(sy+SH)*SPR+(sx+SH)];
+    if(col){if(col!==last){ctx.fillStyle=col;last=col}ctx.fillRect(x+dx,y+dy,1,1)}
+  }
+}
 function line(x,y,X,Y,c){x=Math.trunc(x);y=Math.trunc(y);X=Math.trunc(X);Y=Math.trunc(Y);
   const dx=Math.abs(X-x),dy=-Math.abs(Y-y),sx=x<X?1:-1,sy=y<Y?1:-1;let e=dx+dy;
   for(;;){box(x,y,1,1,c);if(x===X&&y===Y)break;let z=2*e;if(z>=dy){e+=dy;x+=sx}if(z<=dx){e+=dx;y+=sy}}
@@ -69,11 +109,15 @@ function object(k,x,y,r){
     for(let i=0;i<p.length;i++)poly(x,y,r-1,[[0,0],p[i],p[(i+1)%p.length]],colors[shades[i]]);
     box(x-r/2,y-r/2,2,2,'#d3ffec');
   }else if(k===9){
-    line(x-r+2,y+r,x+r-2,y-r+2,'#30231d');
-    for(let d=-2;d<=2;d++)line(x-r+2,y+r-2+d,x+r-2,y-r+2+d,'#c5b38c');
-    disc(x-r+2,y+r-2,3,'#c5b38c');disc(x-r+4,y+r,3,'#c5b38c');
-    disc(x+r-2,y-r+2,3,'#c5b38c');disc(x+r-4,y-r,3,'#c5b38c');
-    line(x-r+4,y+r-3,x+r-4,y-r+2,'#eadab0');
+    const half=r,off=Math.trunc(r/2),rr=Math.trunc(r/3);
+    box(x-half+1,y+1,2*half+1,3,'#30231d');
+    disc(x-half+1,y-off+2,rr,'#30231d');disc(x-half+1,y+off+2,rr,'#30231d');
+    disc(x+half+1,y-off+2,rr,'#30231d');disc(x+half+1,y+off+2,rr,'#30231d');
+    box(x-half,y-1,2*half+1,3,'#d6c7a3');
+    disc(x-half,y-off,rr,'#d6c7a3');disc(x-half,y+off,rr,'#d6c7a3');
+    disc(x+half,y-off,rr,'#d6c7a3');disc(x+half,y+off,rr,'#d6c7a3');
+    line(x-half+2,y-1,x+half-2,y-1,'#f5ebcd');
+    box(x-half-1,y-off-2,1,1,'#f5ebcd');box(x+half-1,y-off-2,1,1,'#f5ebcd');
   }else if(k===10){
     disc(x+1,y-1,r,'#372a22');box(x-5,y+2,11,8,'#372a22');
     disc(x,y-3,r-2,'#c6b58f');box(x-4,y+1,9,7,'#c6b58f');
@@ -85,6 +129,12 @@ function object(k,x,y,r){
     poly(x+1,y+2,r,bag,'#2a1d19');poly(x,y,r,bag,'#9e6632');
     poly(x,y,r,[[-5,-4],[2,-5],[5,1],[4,6],[-5,7],[-7,3]],'#d3964b');
     box(x-4,y-r,8,3,'#c68946');label(x-2,y-2,'$','#59361d');
+  }else if(k===11){
+    poly(x+1,y+2,r,bag,'#2a1d19');poly(x,y,r,bag,'#5c4778');
+    poly(x,y,r,[[-5,-4],[2,-5],[5,1],[4,6],[-5,7],[-7,3]],'#876ca6');
+    box(x-4,y-r,8,3,'#785f94');box(x-4,y-5,8,2,'#372850');
+    box(x-2,y-3,5,1,'#ffe278');box(x+2,y-2,1,2,'#ffe278');
+    box(x,y,2,1,'#ffe278');box(x,y+1,1,1,'#ffe278');box(x,y+3,1,1,'#ffe278');
   }else{
     box(x-r/2-1,y-r+1,r+3,2*r,'#311f1a');box(x-r/2,y-r+2,r+1,2*r-2,'#b33726');
     box(x-r/2+1,y-r+3,2,2*r-4,'#f05f37');box(x-r/2,y-3,r+1,4,'#ecb452');
@@ -92,13 +142,14 @@ function object(k,x,y,r){
   }
 }
 function draw(m,heading,sub,items,sel){
+  if(m.level!==bgLevel)buildBg(m.level);
   ctx.drawImage(bg,0,0);
-  m.objects.forEach((o,i)=>{if(o.active&&i!==m.cargo)object(o.kind,o.x,o.y,o.radius)});
+  m.objects.forEach((o,i)=>{if(o.active&&i!==m.cargo)objectRot(o.kind,o.x,o.y,o.radius,o.angle||0)});
   const [fx,fy]=C.tip(m),x=Math.trunc(fx),y=Math.trunc(fy);
   if(m.cargo>=0){
     const o=m.objects[m.cargo];
     const cx=fx+Math.sin(m.angle)*(o.radius+3),cy=fy+Math.cos(m.angle)*(o.radius+3);
-    object(o.kind,cx,cy,o.radius);
+    objectRot(o.kind,cx,cy,o.radius,o.angle||0);
   }
   line(160,45,x,y,'#231d19');line(161,45,x+1,y,'#ae9160');
   function hookPoint(a,b){return [fx+Math.cos(m.angle)*a+Math.sin(m.angle)*b,fy-Math.sin(m.angle)*a+Math.cos(m.angle)*b]}
@@ -200,9 +251,9 @@ function menu(){
   if(m.phase==='shop'){
     const s=C.SHOP;
     return ['SUPPLY SHOP','CASH $'+m.cash+'  NEXT ROUND',
-      ['NEXT LEVEL',m.strength>=s.powerMax?'POWER MAX':'POWER '+m.strength+'/'+s.powerMax+' $'+C.price(m,0),
-       m.dynamite>=s.tntMax?'TNT MAX':'TNT $'+C.price(m,1),
-       m.timeBonus>=s.timeStep*s.timeMax?'TIME MAX':'TIME +'+s.timeStep+' '+m.timeBonus/s.timeStep+'/'+s.timeMax+' $'+C.price(m,2),'TITLE']];
+      ['NEXT LEVEL','POWER '+m.strength+'/'+s.powerMax+' $'+C.price(m,0),
+       'TNT '+m.dynamite+'/'+s.tntMax+' $'+C.price(m,1),
+       'TIME +'+s.timeStep+' '+m.timeBonus/s.timeStep+'/'+s.timeMax+' $'+C.price(m,2),'TITLE']];
   }
   return ['GAME OVER','SCORE '+m.total+'  BEST '+best,['RETRY','TITLE']];
 }
