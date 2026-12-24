@@ -19,10 +19,10 @@ assets:
 	node scripts/generate-audio.cjs
 handheld:
 	test -n "$(CROSS_COMPILE)"
-	mkdir -p "$(BUILD)/Gold Miner.pak/assets"
-	$(CROSS_COMPILE)gcc $(CFLAGS) -I$(PREFIX)/include/SDL2 -I$(PREFIX)/include $(shell pkg-config --cflags sdl2 2>/dev/null) $(SOURCES) -o "$(BUILD)/Gold Miner.pak/gold-miner" -L$(PREFIX)/lib -L$(PREFIX)/lib/$(CROSS_TRIPLE) $(shell pkg-config --libs sdl2 2>/dev/null || echo -lSDL2) -lm
-	cp pak/launch.sh "$(BUILD)/Gold Miner.pak/launch.sh"
-	cp -R assets/sounds "$(BUILD)/Gold Miner.pak/assets/"
-	chmod +x "$(BUILD)/Gold Miner.pak/launch.sh" "$(BUILD)/Gold Miner.pak/gold-miner"
+	mkdir -p "$(BUILD)/Brick Miner.pak/assets"
+	$(CROSS_COMPILE)gcc $(CFLAGS) -I$(PREFIX)/include/SDL2 -I$(PREFIX)/include $(shell pkg-config --cflags sdl2 2>/dev/null) $(SOURCES) -o "$(BUILD)/Brick Miner.pak/gold-miner" -L$(PREFIX)/lib -L$(PREFIX)/lib/$(CROSS_TRIPLE) $(shell pkg-config --libs sdl2 2>/dev/null || echo -lSDL2) -lm
+	cp pak/launch.sh "$(BUILD)/Brick Miner.pak/launch.sh"
+	cp -R assets/sounds "$(BUILD)/Brick Miner.pak/assets/"
+	chmod +x "$(BUILD)/Brick Miner.pak/launch.sh" "$(BUILD)/Brick Miner.pak/gold-miner"
 clean:
 	rm -rf $(BUILD)

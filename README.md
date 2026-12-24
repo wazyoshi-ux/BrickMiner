@@ -28,7 +28,7 @@
 2. 确认存在 `.github/workflows/build-nextui.yml`。如果网页上传时漏掉了隐藏目录，可在 GitHub 的 Add file → Create new file 中输入这个完整路径，再粘贴项目内同名文件的内容并提交。
 3. 打开 Actions → Build Gold Miner NextUI，选择最新一次绿色成功的运行。也可以使用 Run workflow 手动触发。
 4. 在运行详情底部的 Artifacts 下载 `GoldMiner-NextUI`。解压下载文件，再解压里面的 `GoldMiner-NextUI.zip`。
-5. 将完整的 `Gold Miner.pak` 文件夹复制到 SD 卡的 `Tools/tg5040/`。安全弹出 SD 卡后，在 NextUI 的 Tools 中启动。
+5. 将完整的 `Brick Miner.pak` 文件夹复制到 SD 卡的 `Tools/tg5040/`，替换已有同名文件夹。安全弹出 SD 卡后，在 NextUI 的 Tools 中启动。
 
 GitHub Actions 会运行规则与素材测试、桌面 SDL 冒烟测试，再使用 tg5040 工具链交叉编译。若要发布 Release，可把 Actions 产出的 `GoldMiner-NextUI.zip` 作为 Release 附件上传。发行包内含可执行文件、启动脚本和声音素材。
 
@@ -42,7 +42,7 @@ make desktop
 ./build/gold-miner
 ```
 
-安装 Node.js 后可用 `make test-assets` 检查音频和浏览器规则，用 `make assets` 重新生成 WAV。Windows 可使用配置好 SDL2 的 MSYS2。安装并启动 Docker Desktop 后，也可在 PowerShell 运行 `./scripts/build-nextui.ps1`，输出位于 `build/Gold Miner.pak`。
+安装 Node.js 后可用 `make test-assets` 检查音频和浏览器规则，用 `make assets` 重新生成 WAV。Windows 可使用配置好 SDL2 的 MSYS2。安装并启动 Docker Desktop 后，也可在 PowerShell 运行 `./scripts/build-nextui.ps1`，输出位于 `build/Brick Miner.pak`。
 
 ## 文件结构
 
