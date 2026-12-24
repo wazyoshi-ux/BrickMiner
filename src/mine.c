@@ -17,6 +17,7 @@ static int value_for(Mine *m,Kind k) {
     switch(k) {
     case GEM: case RED_GEM: case GREEN_GEM: case PURPLE_GEM: return range(m,450,800);
     case BAG: return range(m,35,250);
+    case BONE: case SKULL: return 50;
     default: return 0;
     }
 }
@@ -109,6 +110,22 @@ static void populate(Mine *m) {
         o->x=xs[i]; o->y=ys[i]; mineral(m,o,k,0);
     }
 }
+static void guarantee_value(Mine *m) {
+    /* Keep every level solvable: replace zero-value junk and the low-value
+       bones/skulls with gems until the field holds at least 110% of the target.
+       Rocks and valuable minerals are left untouched. */
+    static const Kind colors[]={GEM,RED_GEM,GREEN_GEM,PURPLE_GEM};
+    int need=m->target+m->target/10, have=0;
+    for(int i=0;i<m->count;i++) if(m->objects[i].active) have+=m->objects[i].value;
+    for(int i=4;i<m->count && have<need;i++) {
+        MineObject *o=&m->objects[i];
+        if(o->value>0 && o->kind!=BONE && o->kind!=SKULL) continue;
+        have-=o->value;
+        o->kind=colors[range(m,0,3)]; o->radius=8; o->mass=.6f; o->payload=0;
+        o->value=range(m,450,800);
+        have+=o->value;
+    }
+}
 static void ensure_supply(Mine *m) {
     /* Restore a reachable top deposit only if the 60% guaranteed supply is broken. */
     int min_each=(m->target*3+15)/20;
@@ -131,9 +148,9 @@ void mine_new(Mine *m,uint32_t seed) {
 }
 void mine_start(Mine *m) {
     m->phase=PLAY; m->hook=AIM; m->angle=-1.3f; m->swing_dir=1;
-    m->rope=8; m->cargo=-1; m->earned=0; m->target=1200+300*(capped_level(m,11)-1);
+    m->rope=8; m->cargo=-1; m->earned=0; m->target=1000+180*(capped_level(m,11)-1);
     m->time_left=(float)(42+(capped_level(m,20)-1)+m->time_bonus); m->time_bonus=0;
-    m->notice_time=0; m->blast_time=0; m->restock_time=0; populate(m);
+    m->notice_time=0; m->blast_time=0; m->restock_time=0; populate(m); guarantee_value(m);
 }
 void mine_tip(const Mine *m,float *x,float *y) {
     *x=ANCHOR_X+sinf(m->angle)*m->rope;
@@ -207,7 +224,7 @@ static void tick(Mine *m,float dt) {
             if(m->cargo>=0) {
                 MineObject *o=&m->objects[m->cargo];
                 if(o->kind==QUESTION_BAG && o->payload==2) {
-                    if(m->dynamite<TNT_MAX) ++m->dynamite;
+                    ++m->dynamite;
                     m->events|=EV_BUY;
                 } else if(o->value>0) {
                     if(m->cash<=LLONG_MAX-o->value) m->cash+=o->value;
@@ -242,9 +259,7 @@ int mine_price(const Mine *m,Purchase p) {
 int mine_buy(Mine *m,Purchase p) {
     int price=mine_price(m,p);
     if(m->phase!=SHOP || p<BUY_STRENGTH || p>BUY_TIME || m->cash<price ||
-       (p==BUY_STRENGTH && m->strength>=POWER_MAX) ||
-       (p==BUY_TNT && m->dynamite>=TNT_MAX) ||
-       (p==BUY_TIME && m->time_bonus>=TIME_BONUS_MAX)) {
+       (p==BUY_STRENGTH && m->strength>=POWER_MAX)) {
         m->events|=EV_DENIED; return 0;
     }
     m->cash-=price;

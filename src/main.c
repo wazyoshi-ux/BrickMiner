@@ -1,5 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+#define BRICK_MENU_UNIT 1
+#include "brick_menu.h"
 #include "mine.h"
 #include "audio.h"
 #include "visual.h"
@@ -9,7 +11,7 @@
 #include <time.h>
 
 static Mine mine;
-static int running=1,selected,sound=1,music=1;
+static int running=1,selected,sound=1,music=1,help;
 static long long best;
 static char bestpath[1024],settingspath[1024];
 static SDL_Joystick *joy;
@@ -42,70 +44,87 @@ static void start(void) {
     mine_new(&mine,SDL_GetTicks()^(uint32_t)time(NULL)); mine_start(&mine);
     selected=0; audio_play(S_ROUND);
 }
+/* Unified menu: main action, sound, music, secondary actions, EXIT last. */
 static int menu_count(void) {
-    if(mine.phase==SHOP) return 5;
-    if(mine.phase==TITLE || mine.phase==PAUSE) return 4;
-    return 2;
+    if(help) return 5;
+    if(mine.phase==PAUSE || mine.phase==SHOP) return 6;
+    return 5; /* TITLE, LOST */
 }
 static void back(void) {
+    if(help) { help=0; selected=BM_SLOT_ALT; return; }
     if(mine.phase==PLAY || mine.phase==PAUSE) { mine_pause(&mine); selected=0; }
-    else if(mine.phase==TITLE) running=0;
+    else if(mine.phase==TITLE) running=0; /* B leaves the game */
     else title();
 }
 static void confirm(void) {
+    if(help) { back(); return; }
     if(mine.phase==PLAY) { mine_fire(&mine); return; }
-    if(mine.phase==TITLE || mine.phase==PAUSE) {
-        if(selected==0) {
-            if(mine.phase==TITLE) start(); else { mine_pause(&mine); selected=0; }
-        } else if(selected==1 || selected==2) {
-            if(selected==1) sound=!sound; else music=!music;
-            audio_settings(sound,music); save_settings(); audio_play(S_BUY);
-        } else if(mine.phase==TITLE) running=0;
-        else title();
+    if((mine.phase==TITLE || mine.phase==PAUSE || mine.phase==LOST) &&
+       (selected==BM_SLOT_SOUND || selected==BM_SLOT_MUSIC)) {
+        if(selected==BM_SLOT_SOUND) sound=!sound; else music=!music;
+        audio_settings(sound,music); save_settings(); audio_play(S_BUY); return;
+    }
+    if(selected==BM_EXIT_INDEX(menu_count())) { running=0; return; }
+    if(mine.phase==TITLE) {
+        if(selected==BM_SLOT_MAIN) start();
+        else if(selected==BM_SLOT_ALT) { help=1; audio_play(S_BUY); }
+    } else if(mine.phase==PAUSE) {
+        if(selected==BM_SLOT_MAIN) { mine_pause(&mine); selected=0; }
+        else if(selected==BM_SLOT_ALT) start(); /* RESTART */
+        else if(selected==4) title();
+    } else if(mine.phase==LOST) {
+        if(selected==BM_SLOT_MAIN) start();
+        else if(selected==BM_SLOT_ALT) title();
     } else if(mine.phase==SHOP) {
-        if(selected==0) { mine_next(&mine); selected=0; audio_play(S_ROUND); }
+        if(selected==BM_SLOT_MAIN) { mine_next(&mine); selected=0; audio_play(S_ROUND); }
         else if(selected>=1 && selected<=3) mine_buy(&mine,(Purchase)(selected-1));
-        else title();
-    } else {
-        if(selected==0) start(); else title();
+        else if(selected==4) title();
     }
 }
 static void move_menu(int d) {
-    if(mine.phase==PLAY) return;
+    if(help || mine.phase==PLAY) return;
     int n=menu_count(); selected=(selected+n+d)%n;
 }
 static void down(void) {
     if(mine.phase==PLAY) confirm(); else move_menu(1);
 }
 static void menu_draw(void) {
-    if(mine.phase==PLAY) { visual_draw(&mine,NULL,NULL,NULL,0,0); return; }
-    const char *items[5],*heading,*sub;
+    if(mine.phase==PLAY && !help) { visual_draw(&mine,NULL,NULL,NULL,0,0); return; }
+    const char *items[BM_ROW_MAX],*heading,*sub;
     char subtitle[80],prices[3][40];
     int count=menu_count();
+    if(help) {
+        const char *guide[]={"A OR DOWN FIRES HOOK","B USES DYNAMITE","REACH THE GOAL IN TIME",
+                            "SHOP BETWEEN ROUNDS","B TO RETURN"};
+        visual_draw(&mine,"HOW TO PLAY","FIELD GUIDE",guide,5,-1); return;
+    }
+    if(mine.phase==TITLE || mine.phase==PAUSE || mine.phase==LOST) {
+        items[BM_SLOT_SOUND]=sound?BM_LABEL_SOUND_ON:BM_LABEL_SOUND_OFF;
+        items[BM_SLOT_MUSIC]=music?BM_LABEL_MUSIC_ON:BM_LABEL_MUSIC_OFF;
+    }
     if(mine.phase==TITLE || mine.phase==PAUSE) {
         heading=mine.phase==TITLE?"GOLD MINER":"PAUSED";
         if(mine.phase==TITLE) snprintf(subtitle,sizeof(subtitle),"BEST $%lld  A TO START",best);
         else snprintf(subtitle,sizeof(subtitle),"ROUND %d",mine.level);
         sub=subtitle;
-        items[0]=mine.phase==TITLE?"START":"RESUME";
-        items[1]=sound?"SOUND ON":"SOUND OFF"; items[2]=music?"MUSIC ON":"MUSIC OFF";
-        items[3]=mine.phase==TITLE?"EXIT":"TITLE";
+        items[BM_SLOT_MAIN]=mine.phase==TITLE?BM_LABEL_START:BM_LABEL_RESUME;
+        items[3]=mine.phase==TITLE?"HOW TO PLAY":BM_LABEL_RESTART;
+        items[4]=mine.phase==TITLE?BM_LABEL_EXIT:BM_LABEL_TITLE;
+        if(mine.phase==PAUSE) items[5]=BM_LABEL_EXIT;
     } else if(mine.phase==SHOP) {
         heading="SUPPLY SHOP"; snprintf(subtitle,sizeof(subtitle),"CASH $%lld  NEXT ROUND",mine.cash); sub=subtitle;
         items[0]="NEXT LEVEL";
         if(mine.strength>=POWER_MAX) snprintf(prices[0],40,"POWER MAX");
         else snprintf(prices[0],40,"POWER $%d %d",mine_price(&mine,BUY_STRENGTH),POWER_MAX-mine.strength);
-        if(mine.dynamite>=TNT_MAX) snprintf(prices[1],40,"TNT MAX");
-        else snprintf(prices[1],40,"TNT $%d %d",mine_price(&mine,BUY_TNT),TNT_MAX-mine.dynamite);
-        if(mine.time_bonus>=TIME_BONUS_MAX) snprintf(prices[2],40,"TIME MAX");
-        else snprintf(prices[2],40,"TIME +%d $%d %d",TIME_STEP,mine_price(&mine,BUY_TIME),
-                      TIME_PURCHASE_MAX-mine.time_bonus/TIME_STEP);
+        snprintf(prices[1],40,"TNT $%d",mine_price(&mine,BUY_TNT));
+        snprintf(prices[2],40,"TIME +%d $%d",TIME_STEP,mine_price(&mine,BUY_TIME));
         for(int i=0;i<3;i++) items[i+1]=prices[i];
-        items[4]="TITLE";
+        items[4]=BM_LABEL_TITLE; items[5]=BM_LABEL_EXIT;
     } else {
         heading="GAME OVER";
         snprintf(subtitle,sizeof(subtitle),"SCORE %lld  BEST %lld",mine.total,best); sub=subtitle;
-        items[0]="RETRY"; items[1]="TITLE";
+        items[BM_SLOT_MAIN]=BM_LABEL_RETRY;
+        items[3]=BM_LABEL_TITLE; items[4]=BM_LABEL_EXIT;
     }
     visual_draw(&mine,heading,sub,items,count,selected);
 }
@@ -122,7 +141,7 @@ static void events(void) {
     else if(e&EV_DENIED) audio_play(S_DENIED);
 }
 static void axis(int value) {
-    int sign=value< -18000?-1:value>18000?1:0;
+    int sign=value< -BM_AXIS_THRESHOLD?-1:value>BM_AXIS_THRESHOLD?1:0;
     if(sign && sign!=axis_latch) { if(sign>0) down(); else move_menu(-1); }
     axis_latch=sign;
 }
@@ -176,9 +195,13 @@ int main(int argc,char **argv) {
                 else if(e.jhat.value & SDL_HAT_DOWN) down();
             }
             if(e.type==SDL_JOYBUTTONDOWN && e.jbutton.which==id) {
-                if(e.jbutton.button==1) confirm();
-                else if(e.jbutton.button==0 && mine.phase==PLAY) mine_dynamite(&mine);
-                else if(e.jbutton.button==7 || e.jbutton.button==8 || e.jbutton.button==6 || e.jbutton.button==0) back();
+                /* Unified mapping: A / START confirm, B / SELECT / MENU back.
+                   START pauses during play, B uses dynamite only during play. */
+                if(e.jbutton.button==BM_BTN_START && mine.phase==PLAY) { mine_pause(&mine); selected=0; }
+                else if(e.jbutton.button==BM_BTN_A || e.jbutton.button==BM_BTN_START) confirm();
+                else if(e.jbutton.button==BM_BTN_B && mine.phase==PLAY) mine_dynamite(&mine);
+                else if(e.jbutton.button==BM_BTN_B || e.jbutton.button==BM_BTN_SELECT ||
+                        e.jbutton.button==BM_BTN_MENU) back();
             }
         }
         Uint32 now=SDL_GetTicks(); float dt=(float)(Uint32)(now-last)/1000.0f; last=now;

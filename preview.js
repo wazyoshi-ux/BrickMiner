@@ -181,8 +181,8 @@ function draw(m,heading,sub,items,sel){
   }
   const fields=[['LV',compact(m.level,1000)],['GOAL',m.target],['EARN',m.earned],
     ['TIME',Math.ceil(m.time)],['SCORE',compact(m.total,100000)],['TNT',m.dynamite]];
-  const offsets=[18,30,30,30,36,24];
-  [4,48,106,164,214,282].forEach((x,i)=>{
+  const offsets=[17,28,28,28,34,20];
+  [4,41,102,164,214,281].forEach((x,i)=>{
     if(i)box(x-2,3,1,11,'#55412b');
     label(x,5,fields[i][0],'#b4976e',7,'normal');
     label(x+offsets[i],5,String(fields[i][1]),i===3&&m.time<=10?'#ff6646':'#ebcc97',8,'normal');
@@ -258,8 +258,8 @@ function menu(){
     return ['SUPPLY SHOP','CASH $'+m.cash+'  NEXT ROUND',
       ['NEXT LEVEL',
        m.strength>=s.powerMax?'POWER MAX':'POWER $'+C.price(m,0)+' '+(s.powerMax-m.strength),
-       m.dynamite>=s.tntMax?'TNT MAX':'TNT $'+C.price(m,1)+' '+(s.tntMax-m.dynamite),
-       m.timeBonus>=s.timeStep*s.timeMax?'TIME MAX':'TIME +'+s.timeStep+' $'+C.price(m,2)+' '+(s.timeMax-m.timeBonus/s.timeStep),
+       'TNT $'+C.price(m,1),
+       'TIME +'+s.timeStep+' $'+C.price(m,2),
        'TITLE']];
   }
   return ['GAME OVER','SCORE '+m.total+'  BEST '+best,['RETRY','TITLE']];

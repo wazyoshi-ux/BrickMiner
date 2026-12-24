@@ -6,7 +6,7 @@ const goldLo=[45,75,125,200,300],goldHi=[75,120,190,290,400];
 const rockLo=[10,15,20,30,40],rockHi=[20,30,40,50,65];
 const K={SMALL:0,LARGE:1,ROCK:2,GEM:3,BAG:4,TNT:5,RED_GEM:6,GREEN_GEM:7,PURPLE_GEM:8,BONE:9,SKULL:10,QUESTION_BAG:11},LIMIT=1.43;
 const gemKinds=[K.GEM,K.RED_GEM,K.GREEN_GEM,K.PURPLE_GEM];
-const SHOP={powerPrice:3000,powerMax:10,timePrice:1000,timeStep:5,timeMax:10,tntPrice:2000,tntMax:9};
+const SHOP={powerPrice:5000,powerMax:10,timePrice:1000,timeStep:5,tntPrice:2000};
 const SKY_STARS=36;
 function skyState(level){
   /* 40-level seamless cycle: sunset -> moonrise -> moonset -> sunrise. */
@@ -55,12 +55,13 @@ function mineral(m,k,safe=false){
       value:payload===1?rand(m,150,1200):0,active:true,payload,angle:angleOf(m)};
   }
   const gem=gemKinds.includes(k);
-  const value=gem?rand(m,450,800):k===K.BAG?rand(m,35,250):0;
+  const value=gem?rand(m,450,800):k===K.BAG?rand(m,35,250):
+    (k===K.BONE||k===K.SKULL)?50:0;
   return {kind:k,radius:gem?8:k===K.BONE?6:k===K.SKULL?10:9,mass:gem?.6:k===K.BONE?.5:k===K.SKULL?1.6:k===K.BAG?1.8:1.2,value,active:true,payload,angle:angleOf(m)};
 }
 function start(m) {
   m.phase='play';m.hook='aim';m.angle=-1.3;m.swing=1;m.rope=8;m.cargo=-1;
-  m.earned=0;m.target=1200+300*(Math.min(m.level,11)-1);m.time=42+(Math.min(m.level,20)-1)+m.timeBonus;
+  m.earned=0;m.target=1000+180*(Math.min(m.level,11)-1);m.time=42+(Math.min(m.level,20)-1)+m.timeBonus;
   m.timeBonus=0;m.notice=m.blast=m.restock=0;
   const slots=[0,2,4,6,...Array.from({length:28},(_,i)=>i).filter(i=>![0,2,4,6].includes(i))];
   for(let i=27;i>4;i--){const j=rand(m,4,i);[slots[i],slots[j]]=[slots[j],slots[i]]}
@@ -92,6 +93,22 @@ function start(m) {
     }
     const {x,y}=candidates[i];
     m.objects.push({x,y,...mineral(m,k)});
+  }
+  guaranteeValue(m);
+}
+function guaranteeValue(m){
+  /* Keep every level solvable: replace zero-value junk and the low-value
+     bones/skulls with gems until the field holds at least 110% of the target.
+     Rocks and valuable minerals are left untouched. */
+  const need=m.target+Math.trunc(m.target/10);
+  let have=m.objects.reduce((a,o)=>a+o.value,0);
+  for(let i=4;i<m.objects.length&&have<need;i++){
+    const o=m.objects[i];
+    if(o.value>0&&o.kind!==K.BONE&&o.kind!==K.SKULL)continue;
+    have-=o.value;
+    o.kind=gemKinds[rand(m,0,3)];o.radius=8;o.mass=.6;o.payload=0;
+    o.value=rand(m,450,800);
+    have+=o.value;
   }
 }
 function ensureSupply(m){
@@ -145,7 +162,7 @@ function tick(m,dt) {
       if(m.cargo>=0){
         const o=m.objects[m.cargo];
         if(o.kind===K.QUESTION_BAG&&o.payload===2){
-          if(m.dynamite<SHOP.tntMax)m.dynamite++;
+          m.dynamite++;
           m.events|=64;
         }else if(o.value>0){
           m.cash+=o.value;m.earned+=o.value;m.total+=o.value;
@@ -165,8 +182,7 @@ function pause(m){if(m.phase==='play')m.phase='pause';else if(m.phase==='pause')
 function price(m,p){return p===0?SHOP.powerPrice:p===1?SHOP.tntPrice:SHOP.timePrice}
 function buy(m,p){
   const cost=price(m,p);
-  if(m.phase!=='shop'||p<0||p>2||m.cash<cost||(p===0&&m.strength>=SHOP.powerMax)||
-     (p===1&&m.dynamite>=SHOP.tntMax)||(p===2&&m.timeBonus>=SHOP.timeStep*SHOP.timeMax)){m.events|=128;return false}
+  if(m.phase!=='shop'||p<0||p>2||m.cash<cost||(p===0&&m.strength>=SHOP.powerMax)){m.events|=128;return false}
   m.cash-=cost;if(p===0)m.strength++;if(p===1)m.dynamite++;if(p===2)m.timeBonus+=SHOP.timeStep;
   m.events|=64;return true;
 }

@@ -7,10 +7,12 @@ let bones=0,skulls=0,bags=0,bagPayloads=new Set(),bagHeavy=0,bagLight=0;
 const angleBuckets=new Set();
 for(let seed=1;seed<100;seed++){
   const m=C.create(seed);C.start(m);
-  assert.equal(m.objects.length,22);assert.equal(m.target,1200);
+  assert.equal(m.objects.length,22);assert.equal(m.target,1000);
   assert.equal(m.objects.filter(o=>o.kind===C.K.ROCK).length,8);
+  const total=m.objects.reduce((s,o)=>s+o.value,0);
+  assert(total>=m.target*1.1);
   const n=m.objects.filter(o=>gemKinds.includes(o.kind)).length;
-  assert(n<=6);counts.add(n);
+  assert(n<=6+6);counts.add(n);
   for(const o of m.objects){
     assert(o.angle>=0&&o.angle<2*Math.PI);
     angleBuckets.add(Math.floor(o.angle*180/Math.PI/30));
@@ -23,8 +25,8 @@ for(let seed=1;seed<100;seed++){
       mineralsSeen++;if(o.radius>=12)largeSeen++;
     }
     if(gemKinds.includes(o.kind)){gemsSeen++;colors.add(o.kind);assert(o.value>=450&&o.value<=800)}
-    if(o.kind===C.K.BONE){bones++;assert.equal(o.value,0);assert.equal(o.radius,6);assert.equal(o.mass,.5)}
-    if(o.kind===C.K.SKULL){skulls++;assert.equal(o.value,0);assert.equal(o.radius,10)}
+    if(o.kind===C.K.BONE){bones++;assert.equal(o.value,50);assert.equal(o.radius,6);assert.equal(o.mass,.5)}
+    if(o.kind===C.K.SKULL){skulls++;assert.equal(o.value,50);assert.equal(o.radius,10)}
     if(o.kind===C.K.QUESTION_BAG){
       bags++;assert([0,1,2].includes(o.payload));bagPayloads.add(o.payload);
       assert(o.mass>=.4&&o.mass<=2.8);
@@ -54,9 +56,12 @@ C.fire(m);assert.equal(m.hook,'extend');
 m=fresh();hit(m,0,80);assert.equal(m.cargo,0);
 for(let i=0;i<100&&m.cargo>=0;i++)C.update(m,.05);
 assert.equal(m.cash,80);assert.equal(m.total,80);
-m=fresh();hit(m,C.K.SKULL,0);
+m=fresh();hit(m,C.K.SKULL,50);
 for(let i=0;i<100&&m.cargo>=0;i++)C.update(m,.05);
-assert.equal(m.cash,0);assert.equal(m.earned,0);assert(!m.objects[0].active);
+assert.equal(m.cash,50);assert.equal(m.earned,50);assert.equal(m.total,50);assert(!m.objects[0].active);
+m=fresh();hit(m,C.K.BONE,50);
+for(let i=0;i<100&&m.cargo>=0;i++)C.update(m,.05);
+assert.equal(m.cash,50);assert.equal(m.earned,50);assert(!m.objects[0].active);
 m=fresh();hit(m,2,25);m.angle=.7;m.rope=80;
 const [tx,ty]=C.tip(m),offset=m.objects[0].radius+3;
 C.dynamite(m);assert.equal(m.dynamite,1);assert.equal(m.cash,0);
@@ -82,20 +87,21 @@ for(let i=0;i<100&&m.cargo>=0;i++)C.update(m,.05);
 assert.equal(m.dynamite,2);assert.equal(m.cash,0);
 m=fresh();m.target=80;hit(m,0,80);
 for(let i=0;i<100&&m.phase==='play';i++)C.update(m,.05);
-assert.equal(m.phase,'shop');assert.equal(C.SHOP.powerPrice,3000);assert.equal(C.SHOP.tntPrice,2000);assert.equal(C.SHOP.timePrice,1000);
-m.cash=4000;assert(C.buy(m,0));assert(C.buy(m,2));assert.equal(m.cash,0);
+assert.equal(m.phase,'shop');assert.equal(C.SHOP.powerPrice,5000);assert.equal(C.SHOP.tntPrice,2000);assert.equal(C.SHOP.timePrice,1000);
+m.cash=6000;assert(C.buy(m,0));assert(C.buy(m,2));assert.equal(m.cash,0);
 C.next(m);assert.equal(m.level,2);assert.equal(m.time,48);
 m.time=.001;C.update(m,.02);assert.equal(m.phase,'lost');
 m=fresh();m.phase='shop';m.cash=999;const tnt=m.dynamite;
 assert.equal(C.price(m,1),2000);assert(!C.buy(m,1));assert.equal(m.cash,999);
 m.cash=2000;assert(C.buy(m,1));assert.equal(m.cash,0);assert.equal(m.dynamite,tnt+1);
-m.cash=2000;m.dynamite=C.SHOP.tntMax;assert(!C.buy(m,1));assert.equal(m.cash,2000);
-m=fresh();m.phase='shop';m.cash=40000;
+m.cash=2000;m.dynamite=20;assert(C.buy(m,1));assert.equal(m.cash,0);assert.equal(m.dynamite,21);
+m=fresh();m.phase='shop';m.cash=70000;
 for(let i=0;i<10;i++)assert(C.buy(m,0));
-for(let i=0;i<10;i++)assert(C.buy(m,2));
-assert.equal(m.strength,10);assert.equal(m.timeBonus,50);assert.equal(m.cash,0);
-m.cash=5000;assert(!C.buy(m,0)&&!C.buy(m,2));assert.equal(m.cash,5000);
-C.next(m);assert.equal(m.strength,10);assert.equal(m.timeBonus,0);assert.equal(m.time,93);
+for(let i=0;i<20;i++)assert(C.buy(m,2));
+assert.equal(m.strength,10);assert.equal(m.timeBonus,100);assert.equal(m.cash,0);
+assert.equal(C.SHOP.timeMax,undefined);
+m.cash=5000;assert(!C.buy(m,0));assert(C.buy(m,2));assert.equal(m.cash,4000);assert.equal(m.timeBonus,105);
+C.next(m);assert.equal(m.strength,10);assert.equal(m.timeBonus,0);assert.equal(m.time,148);
 m=fresh();let previous=m.objects.length;
 for(let level=2;level<=1000;level++){
   m.phase='shop';C.next(m);

@@ -1,8 +1,9 @@
+#define BRICK_MENU_UNIT 1
+#include "brick_menu.h"
 #include "visual.h"
 #include "font.h"
 #include <math.h>
 #include <stdio.h>
-#include <string.h>
 typedef struct { Uint8 r,g,b; } Ink;
 #define INK(a,b,c) ((Ink){a,b,c})
 #define SPR 48
@@ -344,8 +345,8 @@ static void counter_text(long long value,long long limit,char *out,size_t size) 
 void visual_draw(const Mine *m,const char *title,const char *subtitle,
                  const char *const *items,int count,int selected) {
     scene(m);
-    static const int left[]={4,48,106,164,214,282};
-    static const int offset[]={18,30,30,30,36,24};
+    static const int left[]={4,41,102,164,214,281};
+    static const int offset[]={17,28,28,28,34,20};
     static const char *labels[]={"LV","GOAL","EARN","TIME","SCORE","TNT"};
     char values[6][24];
     counter_text(m->level,1000,values[0],sizeof(values[0]));
@@ -365,30 +366,24 @@ void visual_draw(const Mine *m,const char *title,const char *subtitle,
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,20,16,12,175); SDL_Rect all={0,0,320,240}; SDL_RenderFillRect(r,&all);
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
-        static const char *hint="A SELECT  B BACK";
-        int top=32, height=47+count*18+20;
-        int maxw=(int)strlen(title)*12;
-        int sw=(int)strlen(subtitle)*6, hw=(int)strlen(hint)*6;
-        if(sw>maxw) maxw=sw;
-        if(hw>maxw) maxw=hw;
+        /* Unified panel geometry, identical in every menu of the collection. */
+        box(BM_PANEL_X,BM_PANEL_Y,BM_PANEL_W,BM_PANEL_H,INK(46,31,22));
+        box(BM_PANEL_X+2,BM_PANEL_Y+2,BM_PANEL_W-4,BM_PANEL_H-4,INK(157,100,46));
+        box(BM_PANEL_X+4,BM_PANEL_Y+4,BM_PANEL_W-8,BM_PANEL_H-8,INK(57,39,27));
+        box(BM_PANEL_X+8,BM_PANEL_Y+6,BM_PANEL_W-16,1,INK(224,161,72));
+        text(BM_TITLE_X,BM_TITLE_Y,BM_TITLE_SCALE,title,INK(255,209,100));
+        text(BM_SUB_X,BM_SUB_Y,BM_SUB_SCALE,subtitle,INK(217,179,118));
         for(int i=0;i<count;i++) {
-            int iw=(int)strlen(items[i])*6+4;
-            if(iw>maxw) maxw=iw;
+            int y=BM_ROW_Y(i);
+            if(i==selected) {
+                box(BM_ROW_X,y,BM_ROW_W,BM_ROW_H,INK(105,70,34));
+                box(BM_ROW_X,y,BM_ROW_BAR_W,BM_ROW_H,INK(255,197,74));
+            }
+            text(BM_ROW_TEXT_X,y+BM_ROW_TEXT_DY,BM_ROW_SCALE,items[i],
+                 i==selected?INK(255,229,150):INK(215,190,145));
         }
-        int width=maxw+28;
-        if(width<140) width=140;
-        if(width>296) width=296;
-        int mx=(MINE_W-width)/2;
-        box(mx,top,width,height,INK(46,31,22)); box(mx+2,top+2,width-4,height-4,INK(157,100,46));
-        box(mx+4,top+4,width-8,height-8,INK(57,39,27)); box(mx+8,top+6,width-16,1,INK(224,161,72));
-        text(mx+14,top+13,2,title,INK(255,209,100));
-        text(mx+14,top+33,1,subtitle,INK(217,179,118));
-        for(int i=0;i<count;i++) {
-            int y=top+47+i*18;
-            if(i==selected) { box(mx+10,y,width-20,16,INK(105,70,34)); box(mx+10,y,3,16,INK(255,197,74)); }
-            text(mx+20,y+4,1,items[i],i==selected?INK(255,229,150):INK(215,190,145));
-        }
-        text(mx+14,top+49+count*18,1,hint,INK(184,151,103));
+        box(BM_LINE_X,BM_LINE_Y,BM_LINE_W,BM_LINE_H,INK(184,151,103));
+        text(BM_HINT_X,BM_HINT_Y,BM_HINT_SCALE,BM_HINT,INK(184,151,103));
     }
     SDL_RenderPresent(r);
 }

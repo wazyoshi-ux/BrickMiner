@@ -17,10 +17,11 @@ int main(void) {
     int bag_payloads=0, bag_heavy=0, bag_light=0, angle_buckets=0;
     for(unsigned seed=1;seed<100;seed++) {
         mine_new(&m,seed); mine_start(&m);
-        assert(m.phase==PLAY && m.count==22 && m.target==1200);
-        int rocks=0,gems=0;
+        assert(m.phase==PLAY && m.count==22 && m.target==1000);
+        int rocks=0,gems=0,field_value=0;
         for(int i=0;i<m.count;i++) {
             MineObject a=m.objects[i]; assert(a.active && a.x>0 && a.y<240);
+            field_value+=a.value;
             assert(a.angle>=0.0f && a.angle<2.0f*3.14159265f);
             int bucket=(int)(a.angle*180.0f/3.14159265f)/30;
             if(bucket>=0 && bucket<12) angle_buckets|=1<<bucket;
@@ -40,8 +41,8 @@ int main(void) {
                 gems++; gems_seen++; assert(a.value>=450 && a.value<=800);
                 colors|=a.kind==GEM?1:a.kind==RED_GEM?2:a.kind==GREEN_GEM?4:8;
             }
-            if(a.kind==BONE) { bones++; assert(a.value==0 && a.radius==6 && a.mass==.5f); }
-            if(a.kind==SKULL) { skulls++; assert(a.value==0 && a.radius==10); }
+            if(a.kind==BONE) { bones++; assert(a.value==50 && a.radius==6 && a.mass==.5f); }
+            if(a.kind==SKULL) { skulls++; assert(a.value==50 && a.radius==10); }
             if(a.kind==QUESTION_BAG) {
                 bags++; assert(a.payload>=0 && a.payload<=2);
                 bag_payloads|=1<<a.payload;
@@ -55,7 +56,8 @@ int main(void) {
                 assert(x*x+y*y>r*r);
             }
         }
-        assert(rocks==8 && gems<=6); gem_counts|=1<<gems;
+        assert(rocks==8 && gems<=12 && field_value*10>=m.target*11);
+        gem_counts|=1<<gems;
         for(int i=0;i<4;i++) for(int j=0;j<m.count;j++) if(i!=j) {
             MineObject a=m.objects[i],b=m.objects[j];
             float dx=a.x-ANCHOR_X,dy=a.y-ANCHOR_Y;
@@ -75,9 +77,12 @@ int main(void) {
     assert(m.hook==RETRACT && m.cargo==0);
     for(int i=0;i<100 && m.cargo>=0;i++) mine_update(&m,.05f);
     assert(m.cash==80 && m.earned==80 && m.total==80 && !m.objects[0].active);
-    setup(&m); hook_object(&m,SKULL,0);
+    setup(&m); hook_object(&m,SKULL,50);
     for(int i=0;i<100 && m.cargo>=0;i++) mine_update(&m,.05f);
-    assert(m.cash==0 && m.earned==0 && !m.objects[0].active);
+    assert(m.cash==50 && m.earned==50 && m.total==50 && !m.objects[0].active);
+    setup(&m); hook_object(&m,BONE,50);
+    for(int i=0;i<100 && m.cargo>=0;i++) mine_update(&m,.05f);
+    assert(m.cash==50 && m.earned==50 && !m.objects[0].active);
     setup(&m); hook_object(&m,ROCK,25);
     m.angle=.7f; m.rope=80;
     float blast_x,blast_y;
@@ -114,17 +119,19 @@ int main(void) {
     m.time_left=.001f; mine_update(&m,.02f); assert(m.phase==LOST);
     setup(&m); m.phase=SHOP; m.cash=999;
     int tnt=m.dynamite;
-    assert(POWER_PRICE==3000 && TNT_PRICE==2000 && TIME_PRICE==1000);
+    assert(POWER_PRICE==5000 && TNT_PRICE==2000 && TIME_PRICE==1000);
     assert(mine_price(&m,BUY_TNT)==2000 && !mine_buy(&m,BUY_TNT) && m.cash==999);
     m.cash=2000; assert(mine_buy(&m,BUY_TNT) && m.cash==0 && m.dynamite==tnt+1);
-    m.cash=2000; m.dynamite=TNT_MAX; assert(!mine_buy(&m,BUY_TNT) && m.cash==2000);
-    setup(&m); m.phase=SHOP; m.cash=POWER_PRICE*POWER_MAX+TIME_PRICE*TIME_PURCHASE_MAX;
+    m.cash=2000; m.dynamite=20;
+    assert(mine_buy(&m,BUY_TNT) && m.cash==0 && m.dynamite==21);
+    setup(&m); m.phase=SHOP; m.cash=POWER_PRICE*POWER_MAX+TIME_PRICE*20;
     for(int i=0;i<POWER_MAX;i++) assert(mine_buy(&m,BUY_STRENGTH));
-    for(int i=0;i<TIME_PURCHASE_MAX;i++) assert(mine_buy(&m,BUY_TIME));
-    assert(m.strength==POWER_MAX && m.time_bonus==TIME_BONUS_MAX && m.cash==0);
+    for(int i=0;i<20;i++) assert(mine_buy(&m,BUY_TIME));
+    assert(m.strength==POWER_MAX && m.time_bonus==20*TIME_STEP && m.cash==0);
     m.cash=5000;
-    assert(!mine_buy(&m,BUY_STRENGTH) && !mine_buy(&m,BUY_TIME) && m.cash==5000);
-    mine_next(&m); assert(m.strength==POWER_MAX && m.time_bonus==0 && m.time_left==93);
+    assert(!mine_buy(&m,BUY_STRENGTH) && mine_buy(&m,BUY_TIME) && m.cash==4000);
+    assert(m.time_bonus==21*TIME_STEP);
+    mine_next(&m); assert(m.strength==POWER_MAX && m.time_bonus==0 && m.time_left==43+21*TIME_STEP);
     setup(&m);
     int previous=m.count;
     for(int level=2;level<=1000;level++) {
