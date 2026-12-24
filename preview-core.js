@@ -57,7 +57,9 @@ function tip(m){return [160+Math.sin(m.angle)*m.rope,48+Math.cos(m.angle)*m.rope
 function fire(m){if(m.phase==='play'&&m.hook==='aim'){m.hook='extend';m.events|=1}}
 function dynamite(m){
   if(m.phase!=='play'||m.hook!=='retract'||m.cargo<0||!m.dynamite)return;
-  const o=m.objects[m.cargo];m.blastX=o.x;m.blastY=o.y;m.blast=.65;
+  const o=m.objects[m.cargo],[x,y]=tip(m);
+  m.blastX=x+Math.sin(m.angle)*(o.radius+3);
+  m.blastY=y+Math.cos(m.angle)*(o.radius+3);m.blast=.65;
   o.active=false;m.cargo=-1;m.dynamite--;m.events|=8|256;ensureSupply(m);
 }
 function tick(m,dt) {

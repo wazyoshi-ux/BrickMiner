@@ -40,8 +40,12 @@ int main(void) {
     for(int i=0;i<100 && m.cargo>=0;i++) mine_update(&m,.05f);
     assert(m.cash==80 && m.earned==80 && m.total==80 && !m.objects[0].active);
     setup(&m); hook_object(&m,ROCK,25);
+    m.angle=.7f; m.rope=80;
+    float blast_x,blast_y;
+    mine_hook_point(&m,0,m.objects[0].radius+3,&blast_x,&blast_y);
     int stock=m.dynamite; mine_dynamite(&m);
     assert(m.cargo==-1 && !m.objects[0].active && m.dynamite==stock-1 && m.cash==0);
+    assert(fabsf(m.blast_x-blast_x)<.01f && fabsf(m.blast_y-blast_y)<.01f);
     setup(&m); hook_object(&m,TNT,0);
     assert(m.hook==RETRACT && !m.objects[0].active && (mine_take_events(&m)&EV_BLAST));
     setup(&m); m.target=80; hook_object(&m,SMALL_GOLD,80);

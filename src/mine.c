@@ -107,7 +107,8 @@ void mine_fire(Mine *m) {
 void mine_dynamite(Mine *m) {
     if(m->phase!=PLAY || m->hook!=RETRACT || m->cargo<0 || !m->dynamite) return;
     MineObject *o=&m->objects[m->cargo];
-    m->blast_x=o->x; m->blast_y=o->y; m->blast_time=0.65f;
+    mine_hook_point(m,0,o->radius+3,&m->blast_x,&m->blast_y);
+    m->blast_time=0.65f;
     o->active=0; m->cargo=-1; --m->dynamite;
     m->events|=EV_BLAST|EV_DROP;
     ensure_supply(m);
