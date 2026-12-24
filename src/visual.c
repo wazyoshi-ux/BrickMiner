@@ -370,7 +370,6 @@ void visual_draw(const Mine *m,const char *title,const char *subtitle,
         box(BM_PANEL_X,BM_PANEL_Y,BM_PANEL_W,BM_PANEL_H,INK(46,31,22));
         box(BM_PANEL_X+2,BM_PANEL_Y+2,BM_PANEL_W-4,BM_PANEL_H-4,INK(157,100,46));
         box(BM_PANEL_X+4,BM_PANEL_Y+4,BM_PANEL_W-8,BM_PANEL_H-8,INK(57,39,27));
-        box(BM_PANEL_X+8,BM_PANEL_Y+6,BM_PANEL_W-16,1,INK(224,161,72));
         text(BM_TITLE_X,BM_TITLE_Y,BM_TITLE_SCALE,title,INK(255,209,100));
         text(BM_SUB_X,BM_SUB_Y,BM_SUB_SCALE,subtitle,INK(217,179,118));
         for(int i=0;i<count;i++) {

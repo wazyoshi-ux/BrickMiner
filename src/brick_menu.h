@@ -43,27 +43,44 @@
 #define BM_ROW_TEXT_DY (5*BM_U)
 #define BM_ROW_SCALE BM_U
 
-/* Denser variant for long list pages (e.g. the mines map-size picker).
-   Eight rows end at 62+16*7+14 = 188, never touching the footer. */
-#define BM_LIST_ROW_Y(i) ((62+16*(i))*BM_U)
-#define BM_LIST_ROW_H (14*BM_U)
-#define BM_LIST_ROW_TEXT_DY (3*BM_U)
-
-/* Reserved footer band: divider + A/B hint. Both are derived from the panel
-   bottom so the hint can never land on the divider or on the panel border.
-   Font is 5x7 at scale BM_U, so the hint occupies BM_HINT_Y .. +7*BM_U. */
+/* Footer rule, shared by the normal panel and the full-screen menu: the
+   divider sits BM_FOOTER_H above the bottom, and the 5x7 hint is centred in
+   the band between the divider and the visible bottom. Its gap to the line
+   therefore equals its gap to the bottom. No menu draws a top line. */
 #define BM_FOOTER_H (24*BM_U)
-#define BM_LINE_X (64*BM_U)
-#define BM_LINE_Y (BM_PANEL_BOTTOM-BM_FOOTER_H)
-#define BM_LINE_W (192*BM_U)
 #define BM_LINE_H BM_U
-#define BM_HINT_X (BM_LINE_X+2*BM_U)
-#define BM_HINT_Y (BM_LINE_Y+BM_LINE_H+4*BM_U)
 #define BM_HINT_SCALE BM_U
+#define BM_HINT_H (7*BM_HINT_SCALE)
+#define BM_LINE_Y_AT(bottom) ((bottom)-BM_FOOTER_H)
+#define BM_HINT_Y_AT(line_y,bottom) \
+    ((line_y)+BM_LINE_H+(((bottom)-((line_y)+BM_LINE_H))-BM_HINT_H)/2)
+#define BM_LINE_X (64*BM_U)
+#define BM_LINE_W (192*BM_U)
+#define BM_LINE_Y BM_LINE_Y_AT(BM_PANEL_BOTTOM)
+#define BM_HINT_X (BM_LINE_X+2*BM_U)
+#define BM_HINT_Y BM_HINT_Y_AT(BM_LINE_Y,BM_PANEL_BOTTOM)
 #define BM_HINT "A SELECT  B BACK"
-/* Bottom of the hint: BM_LINE_Y+12*BM_U = 204*BM_U; the tightest inner
-   border (panel inset of 4) ends at 212*BM_U, leaving 8*BM_U of padding. */
-#define BM_HINT_BOTTOM (BM_HINT_Y+7*BM_HINT_SCALE)
+#define BM_HINT_BOTTOM (BM_HINT_Y+BM_HINT_H)
+
+/* Full-screen variant: for a menu shown with no game behind it (Brick Mines
+   size picker). Same footer rule, wider rows, still no top line. */
+#define BM_FULL_X (0)
+#define BM_FULL_Y (0)
+#define BM_FULL_W (320*BM_U)
+#define BM_FULL_H (240*BM_U)
+#define BM_FULL_BOTTOM (BM_FULL_Y+BM_FULL_H)
+#define BM_FULL_LINE_X (16*BM_U)
+#define BM_FULL_LINE_W (288*BM_U)
+#define BM_FULL_LINE_Y BM_LINE_Y_AT(BM_FULL_BOTTOM)
+#define BM_FULL_HINT_X (BM_FULL_LINE_X+2*BM_U)
+#define BM_FULL_HINT_Y BM_HINT_Y_AT(BM_FULL_LINE_Y,BM_FULL_BOTTOM)
+#define BM_FULL_ROW_X (16*BM_U)
+#define BM_FULL_ROW_W (288*BM_U)
+#define BM_FULL_ROW_DOT_X (22*BM_U)
+#define BM_FULL_ROW_TEXT_X (28*BM_U)
+#define BM_FULL_ROW_Y(i) ((60+19*(i))*BM_U)
+#define BM_FULL_ROW_H (14*BM_U)
+#define BM_FULL_ROW_TEXT_DY (3*BM_U)
 
 /* Fixed slot order: main action, sound, music, secondary action, then EXIT.
    EXIT is always the last row, so its index is count-1. */
