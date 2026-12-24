@@ -24,10 +24,10 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/root/workspace/game" -w /root/workspace/game ghcr.io/loveretro/tg5040-toolchain:latest make handheld
       - name: Package
         run: |
-          test -f "build/Gold Miner.pak/gold-miner"
-          test -f "build/Gold Miner.pak/assets/sounds/music.wav"
+          test -f "build/Brick Miner.pak/gold-miner"
+          test -f "build/Brick Miner.pak/assets/sounds/music.wav"
           cd build
-          zip -r GoldMiner-NextUI.zip "Gold Miner.pak"
+          zip -r GoldMiner-NextUI.zip "Brick Miner.pak"
       - uses: actions/upload-artifact@v4
         with:
           name: GoldMiner-NextUI
