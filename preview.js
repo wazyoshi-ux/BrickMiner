@@ -189,13 +189,15 @@ function draw(m,heading,sub,items,sel){
   });
   if(heading){
     box(0,0,320,240,'rgba(20,16,12,.69)');
-    const height=67+items.length*18;
-    box(38,32,244,height,'#2e1f16');box(40,34,240,height-4,'#9d642e');
-    box(42,36,236,height-8,'#39271b');box(46,38,228,1,'#e0a148');
-    label(52,44,heading,'#ffd164',14);label(52,64,sub,'#d9b376');
-    items.forEach((v,i)=>{let y=79+i*18;if(i===sel){box(48,y,224,16,'#694622');box(48,y,3,16,'#ffc54a')}
-      label(58,y+4,v,i===sel?'#ffe596':'#d7be91')});
-    label(52,81+items.length*18,'A SELECT  B BACK','#b89767');
+    const height=67+items.length*18,foot='A SELECT  B BACK';
+    const maxw=Math.max(heading.length*9,sub.length*5,foot.length*5,...items.map(v=>v.length*5+4));
+    const w=Math.min(296,Math.max(140,maxw+28)),left=Math.trunc((320-w)/2);
+    box(left,32,w,height,'#2e1f16');box(left+2,34,w-4,height-4,'#9d642e');
+    box(left+4,36,w-8,height-8,'#39271b');box(left+8,38,w-16,1,'#e0a148');
+    label(left+14,44,heading,'#ffd164',14);label(left+14,64,sub,'#d9b376');
+    items.forEach((v,i)=>{let y=79+i*18;if(i===sel){box(left+10,y,w-20,16,'#694622');box(left+10,y,3,16,'#ffc54a')}
+      label(left+20,y+4,v,i===sel?'#ffe596':'#d7be91')});
+    label(left+14,81+items.length*18,foot,'#b89767');
   }
 }
 let m,sel=0,best=0,sound=true,music=true;
@@ -233,7 +235,10 @@ function confirm(){
 }
 function input(k){
   audioUnlock();
-  if(k==='up'||k==='down'){if(m.phase!=='play')sel=(sel+count()+(k==='up'?-1:1))%count()}
+  if(k==='up'||k==='down'){
+    if(m.phase==='play'){if(k==='down')C.fire(m)}
+    else sel=(sel+count()+(k==='up'?-1:1))%count()
+  }
   else if(k==='a')confirm();
   else if(k==='b'){if(m.phase==='play')C.dynamite(m);else back()}
   else if(k==='pause')back();
@@ -251,9 +256,11 @@ function menu(){
   if(m.phase==='shop'){
     const s=C.SHOP;
     return ['SUPPLY SHOP','CASH $'+m.cash+'  NEXT ROUND',
-      ['NEXT LEVEL','POWER '+m.strength+'/'+s.powerMax+' $'+C.price(m,0),
-       'TNT '+m.dynamite+'/'+s.tntMax+' $'+C.price(m,1),
-       'TIME +'+s.timeStep+' '+m.timeBonus/s.timeStep+'/'+s.timeMax+' $'+C.price(m,2),'TITLE']];
+      ['NEXT LEVEL',
+       m.strength>=s.powerMax?'POWER MAX':'POWER $'+C.price(m,0)+' '+(s.powerMax-m.strength),
+       m.dynamite>=s.tntMax?'TNT MAX':'TNT $'+C.price(m,1)+' '+(s.tntMax-m.dynamite),
+       m.timeBonus>=s.timeStep*s.timeMax?'TIME MAX':'TIME +'+s.timeStep+' $'+C.price(m,2)+' '+(s.timeMax-m.timeBonus/s.timeStep),
+       'TITLE']];
   }
   return ['GAME OVER','SCORE '+m.total+'  BEST '+best,['RETRY','TITLE']];
 }

@@ -365,17 +365,30 @@ void visual_draw(const Mine *m,const char *title,const char *subtitle,
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,20,16,12,175); SDL_Rect all={0,0,320,240}; SDL_RenderFillRect(r,&all);
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
+        static const char *hint="A SELECT  B BACK";
         int top=32, height=47+count*18+20;
-        box(38,top,244,height,INK(46,31,22)); box(40,top+2,240,height-4,INK(157,100,46));
-        box(42,top+4,236,height-8,INK(57,39,27)); box(46,top+6,228,1,INK(224,161,72));
-        text(52,top+13,2,title,INK(255,209,100));
-        text(52,top+33,1,subtitle,INK(217,179,118));
+        int maxw=(int)strlen(title)*12;
+        int sw=(int)strlen(subtitle)*6, hw=(int)strlen(hint)*6;
+        if(sw>maxw) maxw=sw;
+        if(hw>maxw) maxw=hw;
+        for(int i=0;i<count;i++) {
+            int iw=(int)strlen(items[i])*6+4;
+            if(iw>maxw) maxw=iw;
+        }
+        int width=maxw+28;
+        if(width<140) width=140;
+        if(width>296) width=296;
+        int mx=(MINE_W-width)/2;
+        box(mx,top,width,height,INK(46,31,22)); box(mx+2,top+2,width-4,height-4,INK(157,100,46));
+        box(mx+4,top+4,width-8,height-8,INK(57,39,27)); box(mx+8,top+6,width-16,1,INK(224,161,72));
+        text(mx+14,top+13,2,title,INK(255,209,100));
+        text(mx+14,top+33,1,subtitle,INK(217,179,118));
         for(int i=0;i<count;i++) {
             int y=top+47+i*18;
-            if(i==selected) { box(48,y,224,16,INK(105,70,34)); box(48,y,3,16,INK(255,197,74)); }
-            text(58,y+4,1,items[i],i==selected?INK(255,229,150):INK(215,190,145));
+            if(i==selected) { box(mx+10,y,width-20,16,INK(105,70,34)); box(mx+10,y,3,16,INK(255,197,74)); }
+            text(mx+20,y+4,1,items[i],i==selected?INK(255,229,150):INK(215,190,145));
         }
-        text(52,top+49+count*18,1,"A SELECT  B BACK",INK(184,151,103));
+        text(mx+14,top+49+count*18,1,hint,INK(184,151,103));
     }
     SDL_RenderPresent(r);
 }

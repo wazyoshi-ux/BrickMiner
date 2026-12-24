@@ -114,9 +114,10 @@ int main(void) {
     m.time_left=.001f; mine_update(&m,.02f); assert(m.phase==LOST);
     setup(&m); m.phase=SHOP; m.cash=999;
     int tnt=m.dynamite;
-    assert(mine_price(&m,BUY_TNT)==10000 && !mine_buy(&m,BUY_TNT) && m.cash==999);
-    m.cash=10000; assert(mine_buy(&m,BUY_TNT) && m.cash==0 && m.dynamite==tnt+1);
-    m.cash=10000; m.dynamite=TNT_MAX; assert(!mine_buy(&m,BUY_TNT) && m.cash==10000);
+    assert(POWER_PRICE==3000 && TNT_PRICE==2000 && TIME_PRICE==1000);
+    assert(mine_price(&m,BUY_TNT)==2000 && !mine_buy(&m,BUY_TNT) && m.cash==999);
+    m.cash=2000; assert(mine_buy(&m,BUY_TNT) && m.cash==0 && m.dynamite==tnt+1);
+    m.cash=2000; m.dynamite=TNT_MAX; assert(!mine_buy(&m,BUY_TNT) && m.cash==2000);
     setup(&m); m.phase=SHOP; m.cash=POWER_PRICE*POWER_MAX+TIME_PRICE*TIME_PURCHASE_MAX;
     for(int i=0;i<POWER_MAX;i++) assert(mine_buy(&m,BUY_STRENGTH));
     for(int i=0;i<TIME_PURCHASE_MAX;i++) assert(mine_buy(&m,BUY_TIME));

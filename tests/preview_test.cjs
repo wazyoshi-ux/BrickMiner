@@ -82,14 +82,15 @@ for(let i=0;i<100&&m.cargo>=0;i++)C.update(m,.05);
 assert.equal(m.dynamite,2);assert.equal(m.cash,0);
 m=fresh();m.target=80;hit(m,0,80);
 for(let i=0;i<100&&m.phase==='play';i++)C.update(m,.05);
-assert.equal(m.phase,'shop');m.cash=35000;assert(C.buy(m,0));assert(C.buy(m,2));assert.equal(m.cash,0);
+assert.equal(m.phase,'shop');assert.equal(C.SHOP.powerPrice,3000);assert.equal(C.SHOP.tntPrice,2000);assert.equal(C.SHOP.timePrice,1000);
+m.cash=4000;assert(C.buy(m,0));assert(C.buy(m,2));assert.equal(m.cash,0);
 C.next(m);assert.equal(m.level,2);assert.equal(m.time,48);
 m.time=.001;C.update(m,.02);assert.equal(m.phase,'lost');
 m=fresh();m.phase='shop';m.cash=999;const tnt=m.dynamite;
-assert.equal(C.price(m,1),10000);assert(!C.buy(m,1));assert.equal(m.cash,999);
-m.cash=10000;assert(C.buy(m,1));assert.equal(m.cash,0);assert.equal(m.dynamite,tnt+1);
-m.cash=10000;m.dynamite=C.SHOP.tntMax;assert(!C.buy(m,1));assert.equal(m.cash,10000);
-m=fresh();m.phase='shop';m.cash=350000;
+assert.equal(C.price(m,1),2000);assert(!C.buy(m,1));assert.equal(m.cash,999);
+m.cash=2000;assert(C.buy(m,1));assert.equal(m.cash,0);assert.equal(m.dynamite,tnt+1);
+m.cash=2000;m.dynamite=C.SHOP.tntMax;assert(!C.buy(m,1));assert.equal(m.cash,2000);
+m=fresh();m.phase='shop';m.cash=40000;
 for(let i=0;i<10;i++)assert(C.buy(m,0));
 for(let i=0;i<10;i++)assert(C.buy(m,2));
 assert.equal(m.strength,10);assert.equal(m.timeBonus,50);assert.equal(m.cash,0);
@@ -130,4 +131,27 @@ for(let l=31;l<=40;l++){
   assert(s.sunY<p.sunY&&s.dim>p.dim&&s.stars===0);
 }
 assert.equal(C.skyState(40).dim,1);
+
+/* Down key fires the hook while playing, and still moves the menu cursor. */
+const fs=require('fs'),vm=require('vm'),path=require('path');
+const noop=()=>{},ctx=new Proxy({},{get:(t,k)=>k==='createImageData'?()=>({data:new Uint8ClampedArray(320*240*4)}):noop});
+let keyHandler;
+const doc={getElementById:()=>({getContext:()=>ctx,requestFullscreen:noop}),
+  createElement:()=>({getContext:()=>ctx}),querySelectorAll:()=>[],
+  addEventListener:(k,f)=>{if(k==='keydown')keyHandler=f},fullscreenElement:null};
+const uiSrc=fs.readFileSync(path.join(__dirname,'..','preview.js'),'utf8')
+  .replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);\s*$/,'');
+const sandbox={GoldCore:C,document:doc,performance:{now:()=>0},requestAnimationFrame:noop,
+  localStorage:{getItem:()=>null,setItem:noop},
+  Audio:function(){return {play:()=>Promise.resolve(),pause:noop,cloneNode(){return this},setAttribute:noop}},
+  console,Math,Date,Set,Array,Uint8ClampedArray};
+sandbox.globalThis=sandbox;
+vm.runInNewContext(uiSrc+'\n;globalThis.__m=()=>m;globalThis.__sel=()=>sel;',sandbox);
+const key=k=>keyHandler({key:k,preventDefault:noop,repeat:false});
+assert.equal(sandbox.__m().phase,'title');
+key('ArrowDown');assert.equal(sandbox.__sel(),1);
+key('ArrowUp');assert.equal(sandbox.__sel(),0);
+const playing=sandbox.__m();playing.phase='play';playing.hook='aim';
+key('ArrowUp');assert.equal(playing.hook,'aim');
+key('ArrowDown');assert.equal(playing.hook,'extend');
 console.log('Browser rules passed.');

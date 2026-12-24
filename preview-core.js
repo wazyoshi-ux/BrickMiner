@@ -6,7 +6,7 @@ const goldLo=[45,75,125,200,300],goldHi=[75,120,190,290,400];
 const rockLo=[10,15,20,30,40],rockHi=[20,30,40,50,65];
 const K={SMALL:0,LARGE:1,ROCK:2,GEM:3,BAG:4,TNT:5,RED_GEM:6,GREEN_GEM:7,PURPLE_GEM:8,BONE:9,SKULL:10,QUESTION_BAG:11},LIMIT=1.43;
 const gemKinds=[K.GEM,K.RED_GEM,K.GREEN_GEM,K.PURPLE_GEM];
-const SHOP={powerPrice:20000,powerMax:10,timePrice:15000,timeStep:5,timeMax:10,tntPrice:10000,tntMax:9};
+const SHOP={powerPrice:3000,powerMax:10,timePrice:1000,timeStep:5,timeMax:10,tntPrice:2000,tntMax:9};
 const SKY_STARS=36;
 function skyState(level){
   /* 40-level seamless cycle: sunset -> moonrise -> moonset -> sunrise. */

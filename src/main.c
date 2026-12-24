@@ -74,6 +74,9 @@ static void move_menu(int d) {
     if(mine.phase==PLAY) return;
     int n=menu_count(); selected=(selected+n+d)%n;
 }
+static void down(void) {
+    if(mine.phase==PLAY) confirm(); else move_menu(1);
+}
 static void menu_draw(void) {
     if(mine.phase==PLAY) { visual_draw(&mine,NULL,NULL,NULL,0,0); return; }
     const char *items[5],*heading,*sub;
@@ -90,9 +93,13 @@ static void menu_draw(void) {
     } else if(mine.phase==SHOP) {
         heading="SUPPLY SHOP"; snprintf(subtitle,sizeof(subtitle),"CASH $%lld  NEXT ROUND",mine.cash); sub=subtitle;
         items[0]="NEXT LEVEL";
-        snprintf(prices[0],40,"POWER %d/%d $%d",mine.strength,POWER_MAX,mine_price(&mine,BUY_STRENGTH));
-        snprintf(prices[1],40,"TNT %d/%d $%d",mine.dynamite,TNT_MAX,mine_price(&mine,BUY_TNT));
-        snprintf(prices[2],40,"TIME +%d %d/%d $%d",TIME_STEP,mine.time_bonus/TIME_STEP,TIME_PURCHASE_MAX,mine_price(&mine,BUY_TIME));
+        if(mine.strength>=POWER_MAX) snprintf(prices[0],40,"POWER MAX");
+        else snprintf(prices[0],40,"POWER $%d %d",mine_price(&mine,BUY_STRENGTH),POWER_MAX-mine.strength);
+        if(mine.dynamite>=TNT_MAX) snprintf(prices[1],40,"TNT MAX");
+        else snprintf(prices[1],40,"TNT $%d %d",mine_price(&mine,BUY_TNT),TNT_MAX-mine.dynamite);
+        if(mine.time_bonus>=TIME_BONUS_MAX) snprintf(prices[2],40,"TIME MAX");
+        else snprintf(prices[2],40,"TIME +%d $%d %d",TIME_STEP,mine_price(&mine,BUY_TIME),
+                      TIME_PURCHASE_MAX-mine.time_bonus/TIME_STEP);
         for(int i=0;i<3;i++) items[i+1]=prices[i];
         items[4]="TITLE";
     } else {
@@ -116,7 +123,7 @@ static void events(void) {
 }
 static void axis(int value) {
     int sign=value< -18000?-1:value>18000?1:0;
-    if(sign && sign!=axis_latch) move_menu(sign);
+    if(sign && sign!=axis_latch) { if(sign>0) down(); else move_menu(-1); }
     axis_latch=sign;
 }
 int main(int argc,char **argv) {
@@ -150,7 +157,7 @@ int main(int argc,char **argv) {
             if(e.type==SDL_QUIT) running=0;
             if(e.type==SDL_KEYDOWN && !e.key.repeat) switch(e.key.keysym.sym) {
             case SDLK_UP: case SDLK_w: move_menu(-1); break;
-            case SDLK_DOWN: case SDLK_s: move_menu(1); break;
+            case SDLK_DOWN: case SDLK_s: down(); break;
             case SDLK_RETURN: case SDLK_SPACE: confirm(); break;
             case SDLK_x: case SDLK_b: if(mine.phase==PLAY) mine_dynamite(&mine); else back(); break;
             case SDLK_ESCAPE: case SDLK_p: back(); break;
@@ -166,7 +173,7 @@ int main(int argc,char **argv) {
             if(e.type==SDL_JOYAXISMOTION && e.jaxis.which==id && e.jaxis.axis==1) axis(e.jaxis.value);
             if(e.type==SDL_JOYHATMOTION && e.jhat.which==id) {
                 if(e.jhat.value & SDL_HAT_UP) move_menu(-1);
-                else if(e.jhat.value & SDL_HAT_DOWN) move_menu(1);
+                else if(e.jhat.value & SDL_HAT_DOWN) down();
             }
             if(e.type==SDL_JOYBUTTONDOWN && e.jbutton.which==id) {
                 if(e.jbutton.button==1) confirm();
