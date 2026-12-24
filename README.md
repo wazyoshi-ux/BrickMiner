@@ -30,7 +30,7 @@
 
 ## 统一菜单（本合集 5 款游戏一致）
 
-标题、暂停、结算、商店与帮助界面使用同一套面板几何和固定槽位：第一项是主操作（START / RESUME / RETRY / NEXT LEVEL），随后是 SOUND ON/OFF、MUSIC ON/OFF（商店页为商品），之后是游戏相关的次操作，**最后一项固定为 EXIT**，可直接退出游戏回到 NextUI。方向键上下移动光标，A / START 确认，B / SELECT / MENU 返回；在标题菜单按 B 也会退出。菜单面板、行位置、标签与按键映射由 `src/brick_menu.h` 统一定义。
+标题、暂停、结算、商店与帮助界面使用同一套面板几何和固定槽位：第一项是主操作（START / RESUME / RETRY / NEXT LEVEL），随后是 SOUND ON/OFF、MUSIC ON/OFF（商店页为商品），之后是游戏相关的次操作，**最后一项固定为 EXIT**，可直接退出游戏回到 NextUI。方向键上下移动光标，A / START 确认，B / SELECT / MENU 返回；在标题菜单按 B 也会退出。菜单面板、行位置、标签、底部提示与按键映射由 `src/brick_menu.h` 统一定义；底部 `A SELECT  B BACK` 位于面板内独立页脚区，与上方分隔线、面板边框都留有间距，不会压在线上。
 
 ## 浏览器试玩
 
