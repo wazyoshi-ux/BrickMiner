@@ -11,6 +11,11 @@ function rand(m,lo,hi) {
   let x=m.rng; x^=x<<13;x^=x>>>17;x^=x<<5;m.rng=x>>>0;
   return lo+m.rng%(hi-lo+1);
 }
+function blocksSafeDeposit(x,y,deposit) {
+  const dx=deposit.x-160,dy=deposit.y-48,cx=x-160,cy=y-48;
+  const len2=dx*dx+dy*dy,along=cx*dx+cy*dy,cross=cx*dy-cy*dx;
+  return along>0&&along<len2&&cross*cross<16*16*len2;
+}
 function start(m) {
   m.phase='play';m.hook='aim';m.angle=-1.3;m.swing=1;m.rope=8;m.cargo=-1;
   m.earned=0;m.target=650+120*(Math.min(m.level,10)-1);m.time=60+2*(Math.min(m.level,9)-1)+m.timeBonus;
@@ -18,14 +23,24 @@ function start(m) {
   const slots=[0,2,4,6,...Array.from({length:28},(_,i)=>i).filter(i=>![0,2,4,6].includes(i))];
   for(let i=27;i>4;i--){const j=rand(m,4,i);[slots[i],slots[j]]=[slots[j],slots[i]]}
   m.objects=[];
-  for(let i=0;i<19-Math.floor((Math.min(m.level,21)-1)/2);i++){
-    const slot=slots[i],roll=rand(m,0,99);
-    let k=roll<36?0:roll<55?1:roll<76?2:roll<85?3:roll<95?4:5;
-    if(i<4)k=i===2?3:1;
+  const ranges=[[55,95],[190,300],[15,45],[180,260],[35,250],[0,0]];
+  for(let i=0;i<4;i++){
+    const k=i===2?3:1,value=Math.max(rand(m,...ranges[k]),Math.ceil(m.target/4));
+    m.objects.push({x:23+i*90,y:77,kind:k,radius:radii[k],mass:masses[k],value,active:true});
+  }
+  const candidates=[];
+  for(let i=4;i<28;i++){
+    const slot=slots[i];
     const x=23+(slot%7)*45+rand(m,-3,3),y=77+Math.floor(slot/7)*46+rand(m,-3,3);
-    const ranges=[[55,95],[190,300],[15,45],[180,260],[35,250],[0,0]];
-    let value=k===5?0:rand(m,...ranges[k]);
-    if(i<4)value=Math.max(value,Math.ceil(m.target/4));
+    if(!m.objects.slice(0,4).some(o=>blocksSafeDeposit(x,y,o)))candidates.push({x,y});
+  }
+  const extra=Math.min(15-Math.floor((Math.min(m.level,21)-1)/2),candidates.length);
+  let rocks=Math.floor((extra*2+2)/5);
+  for(let i=0;i<extra;i++){
+    let k;
+    if(rand(m,0,extra-i-1)<rocks){k=2;rocks--}
+    else {const roll=rand(m,0,99);k=roll<50?0:roll<73?1:roll<87?3:roll<96?4:5}
+    const {x,y}=candidates[i],value=k===5?0:rand(m,...ranges[k]);
     m.objects.push({x,y,kind:k,radius:radii[k],mass:masses[k],value,active:true});
   }
 }

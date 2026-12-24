@@ -100,11 +100,20 @@ function draw(m,heading,sub,items,sel){
   }
   if(m.restock>0)label(110,29,'SUPPLY RESTORED');
   else if(m.notice>0)label(127,30-(.8-m.notice)*12,'+$'+m.lastValue);
-  box(0,0,320,18,'#201d19');box(0,17,320,1,'#a96f31');
-  const score=m.total<100000?String(m.total):Math.floor(m.total/1000)+'K';
-  const hud='LV '+m.level+'  GOAL '+m.target+'  EARN '+m.earned+
-    '  TIME '+Math.ceil(m.time)+'  SCORE '+score+'  TNT '+m.dynamite;
-  label(Math.max(2,(320-hud.length*5)/2),5,hud,'#ffd384',7);
+  box(0,0,320,28,'#201d19');box(0,27,320,1,'#a96f31');
+  function compact(value,limit){
+    if(value<limit)return String(value);
+    let unit=0;value=Math.floor(value/1000);
+    while(value>=1000&&unit<5){value=Math.floor(value/1000);unit++}
+    return value+'KMBTQE'[unit];
+  }
+  const fields=[['LV',compact(m.level,1000)],['GOAL',m.target],['EARN',m.earned],
+    ['TIME',Math.ceil(m.time)],['SCORE',compact(m.total,100000)],['TNT',m.dynamite]];
+  [4,56,108,160,200,272].forEach((x,i)=>{
+    if(i)box(x-2,2,1,23,'#55412b');
+    label(x+2,2,fields[i][0],'#b4976e',7);
+    label(x+2,11,String(fields[i][1]),i===3&&m.time<=10?'#ff6646':'#ffdb85',13);
+  });
   if(heading){
     box(0,0,320,240,'rgba(20,16,12,.69)');
     const height=67+items.length*18;

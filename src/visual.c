@@ -200,17 +200,33 @@ static void scene(const Mine *m) {
         text(127,30-(int)((0.8f-m->notice_time)*12),1,buf,INK(255,224,105));
     }
 }
+static void counter_text(long long value,long long limit,char *out,size_t size) {
+    const char units[]="KMBTQE";
+    if(value<limit) { snprintf(out,size,"%lld",value); return; }
+    int unit=0;
+    value/=1000;
+    while(value>=1000 && unit<5) { value/=1000; unit++; }
+    snprintf(out,size,"%lld%c",value,units[unit]);
+}
 void visual_draw(const Mine *m,const char *title,const char *subtitle,
                  const char *const *items,int count,int selected) {
     scene(m);
-    box(0,0,320,18,INK(32,29,25)); box(0,17,320,1,INK(169,111,49));
-    char b[80],score[28];
-    if(m->total<100000) snprintf(score,sizeof(score),"%lld",m->total);
-    else snprintf(score,sizeof(score),"%lldK",m->total/1000);
-    snprintf(b,sizeof(b),"LV %d  GOAL %d  EARN %d  TIME %d  SCORE %s  TNT %d",
-        m->level,m->target,m->earned,(int)ceilf(m->time_left),score,m->dynamite);
-    int width=(int)strlen(b)*6;
-    text((MINE_W-width)/2,5,1,b,INK(255,211,128));
+    static const int left[]={4,56,108,160,200,272};
+    static const char *labels[]={"LV","GOAL","EARN","TIME","SCORE","TNT"};
+    char values[6][24];
+    counter_text(m->level,1000,values[0],sizeof(values[0]));
+    snprintf(values[1],sizeof(values[1]),"%d",m->target);
+    snprintf(values[2],sizeof(values[2]),"%d",m->earned);
+    snprintf(values[3],sizeof(values[3]),"%d",(int)ceilf(m->time_left));
+    counter_text(m->total,100000,values[4],sizeof(values[4]));
+    snprintf(values[5],sizeof(values[5]),"%d",m->dynamite);
+    box(0,0,320,28,INK(32,29,25)); box(0,27,320,1,INK(169,111,49));
+    for(int i=0;i<6;i++) {
+        if(i) box(left[i]-2,2,1,23,INK(85,65,43));
+        text(left[i]+2,2,1,labels[i],INK(180,151,110));
+        Ink color=(i==3 && m->time_left<=10)?INK(255,102,70):INK(255,219,133);
+        text(left[i]+2,11,2,values[i],color);
+    }
     if(title) {
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,20,16,12,175); SDL_Rect all={0,0,320,240}; SDL_RenderFillRect(r,&all);

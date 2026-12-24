@@ -14,12 +14,22 @@ int main(void) {
     for(unsigned seed=1;seed<100;seed++) {
         mine_new(&m,seed); mine_start(&m);
         assert(m.phase==PLAY && m.count==19 && m.target==650);
+        int rocks=0;
         for(int i=0;i<m.count;i++) {
             MineObject a=m.objects[i]; assert(a.active && a.x>0 && a.y<240);
+            if(a.kind==ROCK) rocks++;
             for(int j=0;j<i;j++) {
                 MineObject b=m.objects[j]; float x=a.x-b.x,y=a.y-b.y,r=a.radius+b.radius;
                 assert(x*x+y*y>r*r);
             }
+        }
+        assert(rocks==6);
+        for(int i=0;i<4;i++) for(int j=0;j<m.count;j++) if(i!=j) {
+            MineObject a=m.objects[i],b=m.objects[j];
+            float dx=a.x-ANCHOR_X,dy=a.y-ANCHOR_Y;
+            float cx=b.x-ANCHOR_X,cy=b.y-ANCHOR_Y;
+            float len=dx*dx+dy*dy,along=cx*dx+cy*dy,cross=cx*dy-cy*dx;
+            if(along>0 && along<len) assert(cross*cross>(b.radius+3)*(b.radius+3)*len);
         }
     }
     setup(&m); float t=m.time_left;

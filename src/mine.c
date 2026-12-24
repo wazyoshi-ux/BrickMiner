@@ -21,27 +21,52 @@ static int value_for(Mine *m,Kind k) {
     default: return 0;
     }
 }
+static int blocks_safe_deposit(float x,float y,const MineObject *deposit) {
+    float dx=deposit->x-ANCHOR_X,dy=deposit->y-ANCHOR_Y;
+    float cx=x-ANCHOR_X,cy=y-ANCHOR_Y,len2=dx*dx+dy*dy;
+    float along=cx*dx+cy*dy,cross=cx*dy-cy*dx;
+    /* Leave room for the hook around the line to each protected deposit. */
+    return along>0 && along<len2 && cross*cross<16*16*len2;
+}
 static void populate(Mine *m) {
-    /* Four valuable, reachable deposits in the top row provide a safe route. */
+    /* Four top deposits always have a clear path from the winch. */
     int slots[28]={0,2,4,6}, n=4;
     for(int i=0;i<28;i++) if(i!=0 && i!=2 && i!=4 && i!=6) slots[n++]=i;
     for(int i=27;i>4;i--) {
         int j=range(m,4,i), t=slots[i]; slots[i]=slots[j]; slots[j]=t;
     }
-    m->count=19-(capped_level(m,21)-1)/2;
-    for(int i=0;i<m->count;i++) {
-        int slot=slots[i], col=slot%7, row=slot/7;
-        int roll=range(m,0,99);
-        Kind k=roll<36?SMALL_GOLD:roll<55?LARGE_GOLD:roll<76?ROCK:
-               roll<85?GEM:roll<95?BAG:TNT;
-        if(i<4) k=(i==2)?GEM:LARGE_GOLD;
+    for(int i=0;i<4;i++) {
+        Kind k=i==2?GEM:LARGE_GOLD;
         MineObject *o=&m->objects[i];
         o->kind=k; o->radius=radii[k]; o->mass=masses[k];
-        o->x=(float)(23+col*45+range(m,-3,3));
-        o->y=(float)(77+row*46+range(m,-3,3));
+        o->x=(float)(23+i*90); o->y=77;
         o->value=value_for(m,k);
-        if(i<4 && o->value<(m->target+3)/4) o->value=(m->target+3)/4;
+        if(o->value<(m->target+3)/4) o->value=(m->target+3)/4;
         o->active=1;
+    }
+    float xs[24],ys[24]; int candidates=0;
+    for(int i=4;i<28;i++) {
+        int slot=slots[i];
+        float x=(float)(23+(slot%7)*45+range(m,-3,3));
+        float y=(float)(77+(slot/7)*46+range(m,-3,3));
+        int blocked=0;
+        for(int j=0;j<4;j++) if(blocks_safe_deposit(x,y,&m->objects[j])) blocked=1;
+        if(!blocked) { xs[candidates]=x; ys[candidates]=y; candidates++; }
+    }
+    int extra=15-(capped_level(m,21)-1)/2;
+    if(extra>candidates) extra=candidates;
+    int rocks=(extra*2+2)/5;
+    m->count=4+extra;
+    for(int i=0;i<extra;i++) {
+        Kind k;
+        if(range(m,0,extra-i-1)<rocks) { k=ROCK; rocks--; }
+        else {
+            int roll=range(m,0,99);
+            k=roll<50?SMALL_GOLD:roll<73?LARGE_GOLD:roll<87?GEM:roll<96?BAG:TNT;
+        }
+        MineObject *o=&m->objects[i+4];
+        o->kind=k; o->radius=radii[k]; o->mass=masses[k];
+        o->x=xs[i]; o->y=ys[i]; o->value=value_for(m,k); o->active=1;
     }
 }
 static void ensure_supply(Mine *m) {

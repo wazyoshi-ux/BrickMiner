@@ -3,8 +3,14 @@ const fresh=()=>{const m=C.create(42);C.start(m);C.events(m);return m};
 for(let seed=1;seed<100;seed++){
   const m=C.create(seed);C.start(m);
   assert.equal(m.objects.length,19);assert.equal(m.target,650);
+  assert.equal(m.objects.filter(o=>o.kind===C.K.ROCK).length,6);
   m.objects.forEach((a,i)=>m.objects.slice(0,i).forEach(b=>
     assert((a.x-b.x)**2+(a.y-b.y)**2>(a.radius+b.radius)**2)));
+  for(let i=0;i<4;i++)for(let j=0;j<m.objects.length;j++)if(i!==j){
+    const a=m.objects[i],b=m.objects[j],dx=a.x-160,dy=a.y-48,cx=b.x-160,cy=b.y-48;
+    const len=dx*dx+dy*dy,along=cx*dx+cy*dy,cross=cx*dy-cy*dx;
+    if(along>0&&along<len)assert(cross*cross>(b.radius+3)**2*len);
+  }
 }
 function hit(m,k,value){
   m.objects=[{x:160,y:100,kind:k,radius:8,mass:1,value,active:true},
