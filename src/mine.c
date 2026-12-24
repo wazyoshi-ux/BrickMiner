@@ -40,7 +40,7 @@ static void populate(Mine *m) {
         o->x=(float)(23+col*45+range(m,-3,3));
         o->y=(float)(77+row*46+range(m,-3,3));
         o->value=value_for(m,k);
-        if(i<4 && o->value<(m->target+2)/3) o->value=(m->target+2)/3;
+        if(i<4 && o->value<(m->target+3)/4) o->value=(m->target+3)/4;
         o->active=1;
     }
 }
@@ -63,7 +63,7 @@ void mine_new(Mine *m,uint32_t seed) {
 }
 void mine_start(Mine *m) {
     m->phase=PLAY; m->hook=AIM; m->angle=-1.3f; m->swing_dir=1;
-    m->rope=8; m->cargo=-1; m->earned=0; m->target=400+55*(capped_level(m,13)-1);
+    m->rope=8; m->cargo=-1; m->earned=0; m->target=650+120*(capped_level(m,10)-1);
     m->time_left=(float)(60+2*(capped_level(m,9)-1)+m->time_bonus); m->time_bonus=0;
     m->notice_time=0; m->blast_time=0; m->restock_time=0; populate(m);
 }

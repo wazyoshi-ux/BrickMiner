@@ -173,7 +173,8 @@ static void scene(const Mine *m) {
     int x=(int)fx,y=(int)fy;
     if(m->cargo>=0) {
         const MineObject *o=&m->objects[m->cargo];
-        object(o->kind,x,y+(int)o->radius+3,(int)o->radius);
+        float cx,cy; mine_hook_point(m,0,o->radius+3,&cx,&cy);
+        object(o->kind,(int)roundf(cx),(int)roundf(cy),(int)o->radius);
     }
     line(160,45,x,y,INK(35,29,25)); line(161,45,x+1,y,INK(174,145,96));
     for(int side=-1;side<=1;side+=2) {
@@ -202,14 +203,13 @@ static void scene(const Mine *m) {
 void visual_draw(const Mine *m,const char *title,const char *subtitle,
                  const char *const *items,int count,int selected) {
     scene(m);
-    box(0,0,320,23,INK(32,29,25)); box(0,22,320,1,INK(169,111,49));
-    char b[32];
-    snprintf(b,sizeof(b),"LV %d",m->level); text(4,2,1,b,INK(255,199,83));
-    snprintf(b,sizeof(b),"GOAL %d",m->target); text(82,2,1,b,INK(234,212,160));
-    snprintf(b,sizeof(b),"EARN %d",m->earned); text(157,2,1,b,INK(255,222,107));
-    snprintf(b,sizeof(b),"TIME %d",(int)ceilf(m->time_left)); text(234,2,1,b,m->time_left<=10?INK(255,101,66):INK(234,212,160));
-    snprintf(b,sizeof(b),"SCORE %lld",m->total); text(4,13,1,b,INK(255,199,83));
-    snprintf(b,sizeof(b),"TNT %d",m->dynamite); text(261,13,1,b,INK(255,154,80));
+    box(0,0,320,18,INK(32,29,25)); box(0,17,320,1,INK(169,111,49));
+    char b[64];
+    if(m->total<10000) snprintf(b,sizeof(b),"L%d G%d E%d T%d S%lld X%d",
+        m->level,m->target,m->earned,(int)ceilf(m->time_left),m->total,m->dynamite);
+    else snprintf(b,sizeof(b),"L%d G%d E%d T%d S%lldK X%d",
+        m->level,m->target,m->earned,(int)ceilf(m->time_left),m->total/1000,m->dynamite);
+    text(4,5,1,b,INK(255,211,128));
     if(title) {
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,20,16,12,175); SDL_Rect all={0,0,320,240}; SDL_RenderFillRect(r,&all);

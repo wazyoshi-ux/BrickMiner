@@ -13,7 +13,7 @@ function rand(m,lo,hi) {
 }
 function start(m) {
   m.phase='play';m.hook='aim';m.angle=-1.3;m.swing=1;m.rope=8;m.cargo=-1;
-  m.earned=0;m.target=400+55*(Math.min(m.level,13)-1);m.time=60+2*(Math.min(m.level,9)-1)+m.timeBonus;
+  m.earned=0;m.target=650+120*(Math.min(m.level,10)-1);m.time=60+2*(Math.min(m.level,9)-1)+m.timeBonus;
   m.timeBonus=0;m.notice=m.blast=m.restock=0;
   const slots=[0,2,4,6,...Array.from({length:28},(_,i)=>i).filter(i=>![0,2,4,6].includes(i))];
   for(let i=27;i>4;i--){const j=rand(m,4,i);[slots[i],slots[j]]=[slots[j],slots[i]]}
@@ -25,7 +25,7 @@ function start(m) {
     const x=23+(slot%7)*45+rand(m,-3,3),y=77+Math.floor(slot/7)*46+rand(m,-3,3);
     const ranges=[[55,95],[190,300],[15,45],[180,260],[35,250],[0,0]];
     let value=k===5?0:rand(m,...ranges[k]);
-    if(i<4)value=Math.max(value,Math.ceil(m.target/3));
+    if(i<4)value=Math.max(value,Math.ceil(m.target/4));
     m.objects.push({x,y,kind:k,radius:radii[k],mass:masses[k],value,active:true});
   }
 }

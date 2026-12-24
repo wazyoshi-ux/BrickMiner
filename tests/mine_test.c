@@ -13,7 +13,7 @@ int main(void) {
     Mine m;
     for(unsigned seed=1;seed<100;seed++) {
         mine_new(&m,seed); mine_start(&m);
-        assert(m.phase==PLAY && m.count==19 && m.target==400);
+        assert(m.phase==PLAY && m.count==19 && m.target==650);
         for(int i=0;i<m.count;i++) {
             MineObject a=m.objects[i]; assert(a.active && a.x>0 && a.y<240);
             for(int j=0;j<i;j++) {

@@ -2,7 +2,7 @@ const assert=require('assert'),C=require('../preview-core.js');
 const fresh=()=>{const m=C.create(42);C.start(m);C.events(m);return m};
 for(let seed=1;seed<100;seed++){
   const m=C.create(seed);C.start(m);
-  assert.equal(m.objects.length,19);assert.equal(m.target,400);
+  assert.equal(m.objects.length,19);assert.equal(m.target,650);
   m.objects.forEach((a,i)=>m.objects.slice(0,i).forEach(b=>
     assert((a.x-b.x)**2+(a.y-b.y)**2>(a.radius+b.radius)**2)));
 }

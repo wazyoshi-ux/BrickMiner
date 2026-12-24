@@ -74,7 +74,11 @@ function draw(m,heading,sub,items,sel){
   ctx.drawImage(bg,0,0);
   m.objects.forEach((o,i)=>{if(o.active&&i!==m.cargo)object(o.kind,o.x,o.y,o.radius)});
   const [fx,fy]=C.tip(m),x=Math.trunc(fx),y=Math.trunc(fy);
-  if(m.cargo>=0){const o=m.objects[m.cargo];object(o.kind,x,y+o.radius+3,o.radius)}
+  if(m.cargo>=0){
+    const o=m.objects[m.cargo];
+    const cx=fx+Math.sin(m.angle)*(o.radius+3),cy=fy+Math.cos(m.angle)*(o.radius+3);
+    object(o.kind,cx,cy,o.radius);
+  }
   line(160,45,x,y,'#231d19');line(161,45,x+1,y,'#ae9160');
   function hookPoint(a,b){return [fx+Math.cos(m.angle)*a+Math.sin(m.angle)*b,fy-Math.sin(m.angle)*a+Math.cos(m.angle)*b]}
   function hookLine(a,b,c,d,color){line(...hookPoint(a,b),...hookPoint(c,d),color)}
@@ -96,10 +100,9 @@ function draw(m,heading,sub,items,sel){
   }
   if(m.restock>0)label(110,29,'SUPPLY RESTORED');
   else if(m.notice>0)label(127,30-(.8-m.notice)*12,'+$'+m.lastValue);
-  box(0,0,320,23,'#201d19');box(0,22,320,1,'#a96f31');
-  label(4,2,'LV '+m.level);label(82,2,'GOAL '+m.target);label(157,2,'EARN '+m.earned);
-  label(234,2,'TIME '+Math.ceil(m.time),m.time<=10?'#ff6542':'#ead4a0');
-  label(4,13,'SCORE '+m.total);label(261,13,'TNT '+m.dynamite,'#ff9a50');
+  box(0,0,320,18,'#201d19');box(0,17,320,1,'#a96f31');
+  const score=m.total<10000?'S'+m.total:'S'+Math.floor(m.total/1000)+'K';
+  label(4,5,'L'+m.level+' G'+m.target+' E'+m.earned+' T'+Math.ceil(m.time)+' '+score+' X'+m.dynamite);
   if(heading){
     box(0,0,320,240,'rgba(20,16,12,.69)');
     const height=67+items.length*18;
