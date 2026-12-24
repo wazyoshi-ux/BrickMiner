@@ -178,6 +178,7 @@ int main(int argc,char **argv) {
         if(dt>0.1f) dt=0.1f;
         Phase before=mine.phase; mine_update(&mine,dt);
         if(mine.phase!=before) selected=0;
+        audio_reel(mine.phase==PLAY && mine.hook==RETRACT);
         events(); menu_draw();
         if(smoke && ++frames>=8) running=0;
         SDL_Delay(8);

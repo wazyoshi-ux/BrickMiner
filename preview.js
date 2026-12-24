@@ -101,8 +101,10 @@ function draw(m,heading,sub,items,sel){
   if(m.restock>0)label(110,29,'SUPPLY RESTORED');
   else if(m.notice>0)label(127,30-(.8-m.notice)*12,'+$'+m.lastValue);
   box(0,0,320,18,'#201d19');box(0,17,320,1,'#a96f31');
-  const score=m.total<10000?'S'+m.total:'S'+Math.floor(m.total/1000)+'K';
-  label(4,5,'L'+m.level+' G'+m.target+' E'+m.earned+' T'+Math.ceil(m.time)+' '+score+' X'+m.dynamite);
+  const score=m.total<100000?String(m.total):Math.floor(m.total/1000)+'K';
+  const hud='LV '+m.level+'  GOAL '+m.target+'  EARN '+m.earned+
+    '  TIME '+Math.ceil(m.time)+'  SCORE '+score+'  TNT '+m.dynamite;
+  label(Math.max(2,(320-hud.length*5)/2),5,hud,'#ffd384',7);
   if(heading){
     box(0,0,320,240,'rgba(20,16,12,.69)');
     const height=67+items.length*18;
@@ -121,6 +123,11 @@ function audioUnlock(){if(music)track.play().catch(()=>{});else track.pause()}
 const sounds=['shot','grab','cash','blast','round','lost','buy','denied'];
 const clips=sounds.map(s=>new Audio('assets/sounds/'+s+'.wav'));
 function effect(i){if(sound){const a=clips[i].cloneNode();a.volume=.8;a.play().catch(()=>{})}}
+const reelAudio=new Audio('assets/sounds/reel.wav');reelAudio.loop=true;reelAudio.volume=.65;
+function reel(on){
+  if(sound&&on){if(reelAudio.paused)reelAudio.play().catch(()=>{})}
+  else reelAudio.pause();
+}
 function title(){m=C.create(Date.now());C.start(m);m.phase='title';sel=0}
 function start(){m=C.create(Date.now());C.start(m);sel=0;effect(4)}
 function count(){return m.phase==='shop'?5:['title','pause'].includes(m.phase)?4:2}
@@ -166,6 +173,7 @@ function menu(){
 title();let last=performance.now(),phase=m.phase;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;C.update(m,dt);
+  reel(m.phase==='play'&&m.hook==='retract');
   if(m.phase!==phase){sel=0;phase=m.phase}
   const ev=C.events(m);
   if(ev&4){if(m.total>best){best=m.total;try{localStorage.setItem('gold-best',best)}catch{}}}

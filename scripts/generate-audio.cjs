@@ -27,7 +27,26 @@ function effect(name,notes) {
   const out=new Float64Array(Math.ceil((notes.reduce((s,a)=>s+a[1],0)+0.05)*rate));
   let t=0;for(const [n,d,w,e=n] of notes){note(out,t,d,n,0.48,w,e);t+=d}wav(name,out);
 }
+function deriveReel() {
+  /* Slow and soften the existing shot texture into a low rope creak. */
+  const source=fs.readFileSync(path.join(dir,'shot.wav'));
+  const samples=source.readUInt32LE(40)/2;
+  const ratio=.48,count=Math.floor(samples/ratio),out=new Float64Array(count);
+  let smooth=0;
+  for(let i=0;i<count;i++) {
+    const at=i*ratio,lo=Math.floor(at),mix=at-lo;
+    const a=source.readInt16LE(44+lo*2)/32768;
+    const b=source.readInt16LE(44+Math.min(samples-1,lo+1)*2)/32768;
+    smooth+=(a+(b-a)*mix-smooth)*.42;
+    const edge=Math.min(1,i/(rate*.012),(count-1-i)/(rate*.022));
+    out[i]=smooth*.62*Math.max(0,edge);
+  }
+  wav('reel',out);
+}
+if(process.argv[2]==='--reel-only') deriveReel();
+else {
 effect('shot',[[60,.15,'tri',84]]);
+deriveReel();
 effect('grab',[[55,.08,'square',48],[67,.09,'tri']]);
 effect('cash',[[76,.08,'bell'],[81,.08,'bell'],[88,.22,'bell']]);
 effect('blast',[[43,.15,'square',31],[36,.25,'tri',24]]);
@@ -49,4 +68,5 @@ for(let bar=0;bar<8;bar++) {
  }
 }
 wav('music',out);
-console.log('Generated original mining audio.');
+}
+console.log(process.argv[2]==='--reel-only'?'Derived a softer, lower reel from the existing shot effect.':'Generated original mining audio.');

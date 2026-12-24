@@ -204,12 +204,13 @@ void visual_draw(const Mine *m,const char *title,const char *subtitle,
                  const char *const *items,int count,int selected) {
     scene(m);
     box(0,0,320,18,INK(32,29,25)); box(0,17,320,1,INK(169,111,49));
-    char b[64];
-    if(m->total<10000) snprintf(b,sizeof(b),"L%d G%d E%d T%d S%lld X%d",
-        m->level,m->target,m->earned,(int)ceilf(m->time_left),m->total,m->dynamite);
-    else snprintf(b,sizeof(b),"L%d G%d E%d T%d S%lldK X%d",
-        m->level,m->target,m->earned,(int)ceilf(m->time_left),m->total/1000,m->dynamite);
-    text(4,5,1,b,INK(255,211,128));
+    char b[80],score[28];
+    if(m->total<100000) snprintf(score,sizeof(score),"%lld",m->total);
+    else snprintf(score,sizeof(score),"%lldK",m->total/1000);
+    snprintf(b,sizeof(b),"LV %d  GOAL %d  EARN %d  TIME %d  SCORE %s  TNT %d",
+        m->level,m->target,m->earned,(int)ceilf(m->time_left),score,m->dynamite);
+    int width=(int)strlen(b)*6;
+    text((MINE_W-width)/2,5,1,b,INK(255,211,128));
     if(title) {
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,20,16,12,175); SDL_Rect all={0,0,320,240}; SDL_RenderFillRect(r,&all);
