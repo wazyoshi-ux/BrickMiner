@@ -104,6 +104,10 @@ int visual_init(SDL_Renderer *renderer) {
 void visual_close(void) { if(backdrop) SDL_DestroyTexture(backdrop); backdrop=NULL; }
 static const int nugget[]={-10,1,-8,-5,-3,-9,3,-8,8,-4,10,2,6,7,-1,9,-8,6};
 static const int stone[]={-10,1,-8,-6,-3,-9,4,-8,9,-3,10,4,5,9,-5,8};
+static const int gem_blue[]={-9,-3,-5,-9,5,-9,10,-3,0,10};
+static const int gem_red[]={-9,-5,0,-10,9,-5,9,5,0,10,-9,5};
+static const int gem_green[]={-6,-10,6,-10,10,-6,10,6,6,10,-6,10,-10,6,-10,-6};
+static const int gem_purple[]={0,-10,8,-1,0,10,-8,-1};
 static void object(Kind k,int x,int y,int rad) {
     if(k==SMALL_GOLD || k==LARGE_GOLD) {
         shape(x+1,y+2,rad,nugget,9,INK(43,30,25));
@@ -119,15 +123,40 @@ static void object(Kind k,int x,int y,int rad) {
         const int f[]={-8,0,-5,-6,2,-7,5,-3,0,1};
         shape(x,y,rad,f,5,INK(133,119,99));
         line(x-4,y-4,x+2,y-5,INK(168,150,123));
-    } else if(k==GEM) {
-        const int gem[]={-9,-3,-5,-9,5,-9,10,-3,0,10};
-        shape(x+1,y+2,rad,gem,5,INK(37,32,48));
-        shape(x,y,rad,gem,5,INK(47,111,140));
-        const int left[]={-7,-3,-4,-7,0,-7,-3,-3,0,8};
-        const int right[]={0,-7,4,-7,8,-3,0,8,-3,-3};
-        shape(x,y,rad,left,5,INK(105,222,220));
-        shape(x,y,rad,right,5,INK(57,161,190));
+    } else if(k==GEM || k==RED_GEM || k==GREEN_GEM || k==PURPLE_GEM) {
+        const Ink colors[][3]={
+            {{47,111,140},{105,222,220},{57,161,190}},
+            {{143,42,55},{255,143,143},{211,64,79}},
+            {{39,112,67},{144,242,147},{57,174,99}},
+            {{101,58,147},{218,162,255},{156,91,211}}
+        };
+        int c=k==GEM?0:k==RED_GEM?1:k==GREEN_GEM?2:3;
+        const int *outline[]={gem_blue,gem_red,gem_green,gem_purple};
+        const int counts[]={5,6,8,4},shades[]={1,1,2,0,2,0,2,1};
+        const int *p=outline[c]; int n=counts[c];
+        shape(x+1,y+2,rad,p,n,INK(37,32,48));
+        shape(x,y,rad,p,n,colors[c][0]);
+        for(int i=0;i<n;i++) {
+            int j=(i+1)%n;
+            int facet[]={0,0,p[2*i],p[2*i+1],p[2*j],p[2*j+1]};
+            shape(x,y,rad-1,facet,3,colors[c][shades[i]]);
+        }
         box(x-rad/2,y-rad/2,2,2,INK(211,255,236));
+    } else if(k==BONE) {
+        Ink shadow=INK(48,35,29),bone=INK(197,179,140),light=INK(234,218,176);
+        line(x-rad+2,y+rad,x+rad-2,y-rad+2,shadow);
+        for(int d=-2;d<=2;d++) line(x-rad+2,y+rad-2+d,x+rad-2,y-rad+2+d,bone);
+        disc(x-rad+2,y+rad-2,3,bone); disc(x-rad+4,y+rad,3,bone);
+        disc(x+rad-2,y-rad+2,3,bone); disc(x+rad-4,y-rad,3,bone);
+        line(x-rad+4,y+rad-3,x+rad-4,y-rad+2,light);
+    } else if(k==SKULL) {
+        Ink dark=INK(55,42,34),bone=INK(198,181,143),light=INK(234,219,179);
+        disc(x+1,y-1,rad,dark); box(x-5,y+2,11,8,dark);
+        disc(x,y-3,rad-2,bone); box(x-4,y+1,9,7,bone);
+        disc(x-3,y-2,2,dark); disc(x+4,y-2,2,dark);
+        box(x,y+1,2,2,dark); line(x-3,y+5,x+4,y+5,dark);
+        box(x-1,y+5,1,3,dark); box(x+2,y+5,1,3,dark);
+        line(x-5,y-6,x-2,y-8,light);
     } else if(k==BAG) {
         const int bag[]={-5,-6,5,-6,8,-1,9,6,5,9,-6,9,-9,5,-8,-1};
         shape(x+1,y+2,rad,bag,8,INK(42,29,25));
@@ -225,9 +254,8 @@ void visual_draw(const Mine *m,const char *title,const char *subtitle,
     for(int i=0;i<6;i++) {
         if(i) box(left[i]-2,3,1,11,INK(85,65,43));
         text(left[i],5,1,labels[i],INK(180,151,110));
-        Ink color=(i==3 && m->time_left<=10)?INK(255,102,70):INK(255,219,133);
+        Ink color=(i==3 && m->time_left<=10)?INK(255,102,70):INK(235,204,151);
         text(left[i]+offset[i],5,1,values[i],color);
-        text(left[i]+offset[i]+1,5,1,values[i],color);
     }
     if(title) {
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);

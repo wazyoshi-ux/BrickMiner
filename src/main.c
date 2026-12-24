@@ -90,9 +90,11 @@ static void menu_draw(void) {
     } else if(mine.phase==SHOP) {
         heading="SUPPLY SHOP"; snprintf(subtitle,sizeof(subtitle),"CASH $%lld  NEXT ROUND",mine.cash); sub=subtitle;
         items[0]="NEXT LEVEL";
-        snprintf(prices[0],40,mine.strength>=3?"POWER MAX":"POWER $%d",mine_price(&mine,BUY_STRENGTH));
-        snprintf(prices[1],40,mine.dynamite>=9?"DYNAMITE MAX":"DYNAMITE $%d",mine_price(&mine,BUY_DYNAMITE));
-        snprintf(prices[2],40,mine.time_bonus>=15?"TIME MAX":"TIME +5 $%d",mine_price(&mine,BUY_TIME));
+        if(mine.strength>=POWER_MAX) snprintf(prices[0],40,"POWER MAX");
+        else snprintf(prices[0],40,"POWER %d/%d $%d",mine.strength,POWER_MAX,mine_price(&mine,BUY_STRENGTH));
+        snprintf(prices[1],40,mine.dynamite>=9?"TNT MAX":"TNT $%d",mine_price(&mine,BUY_TNT));
+        if(mine.time_bonus>=TIME_BONUS_MAX) snprintf(prices[2],40,"TIME MAX");
+        else snprintf(prices[2],40,"TIME +%d %d/%d $%d",TIME_STEP,mine.time_bonus/TIME_STEP,TIME_PURCHASE_MAX,mine_price(&mine,BUY_TIME));
         for(int i=0;i<3;i++) items[i+1]=prices[i];
         items[4]="TITLE";
     } else {

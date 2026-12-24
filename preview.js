@@ -42,10 +42,15 @@ function poly(x,y,r,pts,c){
     hits.sort((a,b)=>a-b);for(let i=0;i+1<hits.length;i+=2)box(hits[i],y,hits[i+1]-hits[i]+1,1,c);
   }
 }
-function label(x,y,s,c='#f9d587',size=8){ctx.fillStyle=c;ctx.font='bold '+size+'px monospace';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+function label(x,y,s,c='#f9d587',size=8,weight='bold'){ctx.fillStyle=c;ctx.font=weight+' '+size+'px monospace';ctx.textBaseline='top';ctx.fillText(s,x,y)}
 const nug=[[-10,1],[-8,-5],[-3,-9],[3,-8],[8,-4],[10,2],[6,7],[-1,9],[-8,6]];
 const stone=[[-10,1],[-8,-6],[-3,-9],[4,-8],[9,-3],[10,4],[5,9],[-5,8]];
-const gem=[[-9,-3],[-5,-9],[5,-9],[10,-3],[0,10]];
+const gems={
+  3:[[-9,-3],[-5,-9],[5,-9],[10,-3],[0,10]],
+  6:[[-9,-5],[0,-10],[9,-5],[9,5],[0,10],[-9,5]],
+  7:[[-6,-10],[6,-10],[10,-6],[10,6],[6,10],[-6,10],[-10,6],[-10,-6]],
+  8:[[0,-10],[8,-1],[0,10],[-8,-1]]
+};
 const bag=[[-5,-6],[5,-6],[8,-1],[9,6],[5,9],[-6,9],[-9,5],[-8,-1]];
 function object(k,x,y,r){
   x=Math.trunc(x);y=Math.trunc(y);r=Math.trunc(r);
@@ -56,10 +61,26 @@ function object(k,x,y,r){
   }else if(k===2){
     poly(x+1,y+2,r,stone,'#271f1d');poly(x,y,r,stone,'#4c4541');
     poly(x,y,r,[[-8,0],[-5,-6],[2,-7],[5,-3],[0,1]],'#857763');
-  }else if(k===3){
-    poly(x+1,y+2,r,gem,'#252030');poly(x,y,r,gem,'#2f6f8c');
-    poly(x,y,r,[[-7,-3],[-4,-7],[0,-7],[-3,-3],[0,8]],'#69dedc');
-    poly(x,y,r,[[0,-7],[4,-7],[8,-3],[0,8],[-3,-3]],'#39a1be');
+  }else if(k===3||k===6||k===7||k===8){
+    const colors={3:['#2f6f8c','#69dedc','#39a1be'],6:['#8f2a37','#ff8f8f','#d3404f'],
+      7:['#277043','#90f293','#39ae63'],8:['#653a93','#daa2ff','#9c5bd3']}[k];
+    const p=gems[k],shades=[1,1,2,0,2,0,2,1];
+    poly(x+1,y+2,r,p,'#252030');poly(x,y,r,p,colors[0]);
+    for(let i=0;i<p.length;i++)poly(x,y,r-1,[[0,0],p[i],p[(i+1)%p.length]],colors[shades[i]]);
+    box(x-r/2,y-r/2,2,2,'#d3ffec');
+  }else if(k===9){
+    line(x-r+2,y+r,x+r-2,y-r+2,'#30231d');
+    for(let d=-2;d<=2;d++)line(x-r+2,y+r-2+d,x+r-2,y-r+2+d,'#c5b38c');
+    disc(x-r+2,y+r-2,3,'#c5b38c');disc(x-r+4,y+r,3,'#c5b38c');
+    disc(x+r-2,y-r+2,3,'#c5b38c');disc(x+r-4,y-r,3,'#c5b38c');
+    line(x-r+4,y+r-3,x+r-4,y-r+2,'#eadab0');
+  }else if(k===10){
+    disc(x+1,y-1,r,'#372a22');box(x-5,y+2,11,8,'#372a22');
+    disc(x,y-3,r-2,'#c6b58f');box(x-4,y+1,9,7,'#c6b58f');
+    disc(x-3,y-2,2,'#372a22');disc(x+4,y-2,2,'#372a22');
+    box(x,y+1,2,2,'#372a22');line(x-3,y+5,x+4,y+5,'#372a22');
+    box(x-1,y+5,1,3,'#372a22');box(x+2,y+5,1,3,'#372a22');
+    line(x-5,y-6,x-2,y-8,'#eadbb3');
   }else if(k===4){
     poly(x+1,y+2,r,bag,'#2a1d19');poly(x,y,r,bag,'#9e6632');
     poly(x,y,r,[[-5,-4],[2,-5],[5,1],[4,6],[-5,7],[-7,3]],'#d3964b');
@@ -112,8 +133,8 @@ function draw(m,heading,sub,items,sel){
   const offsets=[18,30,30,30,36,24];
   [4,48,106,164,214,282].forEach((x,i)=>{
     if(i)box(x-2,3,1,11,'#55412b');
-    label(x,5,fields[i][0],'#b4976e',7);
-    label(x+offsets[i],5,String(fields[i][1]),i===3&&m.time<=10?'#ff6646':'#ffdb85',8);
+    label(x,5,fields[i][0],'#b4976e',7,'normal');
+    label(x+offsets[i],5,String(fields[i][1]),i===3&&m.time<=10?'#ff6646':'#ebcc97',8,'normal');
   });
   if(heading){
     box(0,0,320,240,'rgba(20,16,12,.69)');
@@ -176,8 +197,13 @@ function menu(){
   if(m.phase==='title'||m.phase==='pause')return [m.phase==='title'?'GOLD MINER':'PAUSED',
     m.phase==='title'?'BEST $'+best+'  A TO START':'ROUND '+m.level,
     [m.phase==='title'?'START':'RESUME','SOUND '+(sound?'ON':'OFF'),'MUSIC '+(music?'ON':'OFF'),m.phase==='title'?'FULLSCREEN':'TITLE']];
-  if(m.phase==='shop')return ['SUPPLY SHOP','CASH $'+m.cash+'  NEXT LV '+(m.level+1),
-    ['NEXT LEVEL',m.strength>=3?'POWER MAX':'POWER $'+C.price(m,0),m.dynamite>=9?'DYNAMITE MAX':'DYNAMITE $65',m.timeBonus>=15?'TIME MAX':'TIME +5 $90','TITLE']];
+  if(m.phase==='shop'){
+    const s=C.SHOP;
+    return ['SUPPLY SHOP','CASH $'+m.cash+'  NEXT ROUND',
+      ['NEXT LEVEL',m.strength>=s.powerMax?'POWER MAX':'POWER '+m.strength+'/'+s.powerMax+' $'+C.price(m,0),
+       m.dynamite>=s.tntMax?'TNT MAX':'TNT $'+C.price(m,1),
+       m.timeBonus>=s.timeStep*s.timeMax?'TIME MAX':'TIME +'+s.timeStep+' '+m.timeBonus/s.timeStep+'/'+s.timeMax+' $'+C.price(m,2),'TITLE']];
+  }
   return ['GAME OVER','SCORE '+m.total+'  BEST '+best,['RETRY','TITLE']];
 }
 title();let last=performance.now(),phase=m.phase;

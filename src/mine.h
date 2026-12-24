@@ -7,10 +7,18 @@
 #define ANCHOR_Y 48
 #define MAX_OBJECTS 28
 #define HOOK_LIMIT 1.43f
+#define TNT_PRICE 1000
+#define POWER_PRICE 2000
+#define POWER_MAX 10
+#define TIME_PRICE 1500
+#define TIME_STEP 5
+#define TIME_PURCHASE_MAX 10
+#define TIME_BONUS_MAX (TIME_STEP * TIME_PURCHASE_MAX)
 typedef enum { TITLE, PLAY, PAUSE, SHOP, LOST } Phase;
-typedef enum { SMALL_GOLD, LARGE_GOLD, ROCK, GEM, BAG, TNT, KIND_COUNT } Kind;
+typedef enum { SMALL_GOLD, LARGE_GOLD, ROCK, GEM, BAG, TNT,
+               RED_GEM, GREEN_GEM, PURPLE_GEM, BONE, SKULL, KIND_COUNT } Kind;
 typedef enum { AIM, EXTEND, RETRACT } HookState;
-typedef enum { BUY_STRENGTH, BUY_DYNAMITE, BUY_TIME } Purchase;
+typedef enum { BUY_STRENGTH, BUY_TNT, BUY_TIME } Purchase;
 enum {
     EV_SHOT=1, EV_GRAB=2, EV_CASH=4, EV_BLAST=8, EV_ROUND=16,
     EV_LOST=32, EV_BUY=64, EV_DENIED=128, EV_DROP=256
